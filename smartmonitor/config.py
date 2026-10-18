@@ -34,6 +34,7 @@ class Config:
 class WidgetConfig:
     type: str
     name: str
+    title: str
 
 
 @dataclass
@@ -53,6 +54,7 @@ def load_config(path: str | Path | None = None) -> Config:
                 WidgetConfig(
                     type=widget.get("type", ""),
                     name=widget.get("name", ""),
+                    title=widget.get("title", ""),
                 )
                 for widget in data.get("widgets", [])
             ],

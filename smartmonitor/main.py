@@ -2,18 +2,25 @@ import sys
 
 from PySide6 import QtWidgets
 
-from smartmonitor import Texts, WebWidget, load_config
+from smartmonitor import (
+    NavigationWidget,
+    Texts,
+    WebWidget,
+    WidgetLayoutMixin,
+    load_config,
+)
 
 
-class SmartMonitorWindow(QtWidgets.QMainWindow):
+class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
     def __init__(self):
         super().__init__()
         self.config = load_config()
         self.texts = Texts()
         self.setWindowTitle(self.texts("title"))
         self.showFullScreen()
-        self.main_widget = QtWidgets.QStackedWidget(self)
-        self.setCentralWidget(self.main_widget)
+        self.widget_layout = QtWidgets.QVBoxLayout()
+        self.navigation = NavigationWidget(self)
+        self.setCentralWidget(self.navigation)
         self.generate_widgets()
 
     def generate_widgets(self):
@@ -22,7 +29,7 @@ class SmartMonitorWindow(QtWidgets.QMainWindow):
                 web_config = self.config.web.get(widget_config.name)
                 if web_config:
                     widget = WebWidget(web_config.url)
-                    self.main_widget.addWidget(widget)
+                    self.navigation.add_tab(widget_config.title, widget)
                 else:
                     print(f"[ERROR] Web config for '{widget_config.name}' not found.")
 
