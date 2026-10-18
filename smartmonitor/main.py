@@ -5,6 +5,7 @@ from PySide6 import QtWidgets
 from smartmonitor import (
     NavigationWidget,
     Texts,
+    UntisWidget,
     WebWidget,
     WidgetLayoutMixin,
     load_config,
@@ -25,6 +26,7 @@ class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
 
     def generate_widgets(self):
         for widget_config in self.config.widgets:
+            widget = None
             if widget_config.type == "web":
                 web_config = self.config.web.get(widget_config.name)
                 if web_config:
@@ -32,6 +34,15 @@ class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
                     self.navigation.add_tab(widget_config.title, widget)
                 else:
                     print(f"[ERROR] Web config for '{widget_config.name}' not found.")
+            elif widget_config.type == "untis":
+                untis_config = self.config.untis.get(widget_config.name)
+                if untis_config:
+                    widget = UntisWidget(self, untis_config)
+                    self.navigation.add_tab(widget_config.title, widget)
+                else:
+                    print(f"[ERROR] Untis config for '{widget_config.name}' not found.")
+            if widget:
+                widget.on_show()
 
 
 def main():

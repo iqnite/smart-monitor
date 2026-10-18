@@ -16,4 +16,8 @@ class WidgetLayoutMixin:
         getattr(self, "setLayout")(layout)
 
 
-class BaseWidget(QWidget, WidgetLayoutMixin): ...
+class WidgetEventInterface:
+    def on_show(self) -> None: ...
+
+
+class BaseWidget(QWidget, WidgetEventInterface, WidgetLayoutMixin): ...
