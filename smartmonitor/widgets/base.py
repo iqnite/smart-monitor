@@ -1,3 +1,4 @@
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLayout, QStackedWidget, QWidget
 
 
@@ -27,4 +28,7 @@ class WidgetEventMixin:
             self.on_hide()
 
 
-class BaseWidget(QWidget, WidgetEventMixin, WidgetLayoutMixin): ...
+class BaseWidget(QWidget, WidgetEventMixin, WidgetLayoutMixin):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)

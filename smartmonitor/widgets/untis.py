@@ -126,6 +126,13 @@ class LessonWidget(BaseWidget):
     def __init__(self, parent, lesson: Lesson):
         super().__init__(parent)
         self.lesson = lesson
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        status_state = (
+            "cancelled"
+            if lesson.is_cancelled
+            else "substitute" if lesson.is_substitute else "regular"
+        )
+        self.setProperty("status", status_state)
         self.widget_layout = QtWidgets.QGridLayout(self)
         self.widget_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.widget_layout.setColumnStretch(0, 1)
@@ -163,8 +170,12 @@ class LessonWidget(BaseWidget):
         self.widget_layout.addWidget(
             self.notes_label, 2, 1, alignment=Qt.AlignmentFlag.AlignCenter
         )
-
         self._update_elided_notes()
+        self.start_label.setObjectName("timeLabel")
+        self.end_label.setObjectName("timeLabel")
+        self.subject_label.setObjectName("subjectLabel")
+        self.status_label.setObjectName("statusLabel")
+        self.notes_label.setObjectName("notesLabel")
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

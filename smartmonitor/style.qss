@@ -1,0 +1,50 @@
+LessonWidget {
+    background-color: #2b2d31;
+    border: 1px solid #3f4147;
+    border-radius: 8px;
+    padding: 8px;
+    min-width: 200px;
+    max-width: 200px;
+}
+
+LessonWidget[status="cancelled"] {
+    background-color: #3b1d1d;
+    border: 1px solid #ef4444;
+}
+
+LessonWidget[status="substitute"] {
+    background-color: #3b2f1d;
+    border: 1px solid #f59e0b;
+}
+
+QLabel#subjectLabel {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+LessonWidget[status="cancelled"] QLabel#subjectLabel {
+    text-decoration: line-through;
+    color: #fca5a5;
+}
+
+QLabel#timeLabel {
+    color: #949ba4;
+    font-size: 12px;
+}
+
+QLabel#statusLabel {
+    color: #f59e0b;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+LessonWidget[status="cancelled"] QLabel#statusLabel {
+    color: #ef4444;
+}
+
+QLabel#notesLabel {
+    color: #b5bac1;
+    font-size: 12px;
+    font-style: italic;
+}

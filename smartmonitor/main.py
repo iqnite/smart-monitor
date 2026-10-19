@@ -1,3 +1,4 @@
+from pathlib import Path
 import sys
 
 from PySide6 import QtWidgets
@@ -49,6 +50,7 @@ class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
 
 def main():
     app = QtWidgets.QApplication(sys.argv)
+    app.setStyleSheet((Path(__file__).parent / "style.qss").read_text(encoding="utf-8"))
     window = SmartMonitorWindow()
     window.show()
     sys.exit(app.exec())
