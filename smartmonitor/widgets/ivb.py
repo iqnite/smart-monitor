@@ -93,16 +93,19 @@ class IVBWidget(BaseWidget):
         self.status_label.setText(f"Error: {error_message}")
 
 
-class DepartureWidget(QtWidgets.QWidget):
+class DepartureWidget(BaseWidget):
     def __init__(self, parent, departure: Departure):
         super().__init__(parent)
-        layout = QtWidgets.QHBoxLayout(self)
+        self.widget_layout = QtWidgets.QHBoxLayout(self)
         self.route_label = QtWidgets.QLabel(departure.route, self)
         self.direction_label = QtWidgets.QLabel(departure.direction, self)
         self.platform_label = QtWidgets.QLabel(departure.platform, self)
         self.time_label = QtWidgets.QLabel(departure.time, self)
-
-        layout.addWidget(self.route_label)
-        layout.addWidget(self.direction_label)
-        layout.addWidget(self.platform_label)
-        layout.addWidget(self.time_label)
+        self.route_label.setObjectName("routeLabel")
+        self.direction_label.setObjectName("directionLabel")
+        self.platform_label.setObjectName("platformLabel")
+        self.time_label.setObjectName("timeLabel")
+        self.widget_layout.addWidget(self.route_label)
+        self.widget_layout.addWidget(self.direction_label)
+        self.widget_layout.addWidget(self.platform_label)
+        self.widget_layout.addWidget(self.time_label)

@@ -18,6 +18,25 @@ QPushButton#navButton {
     font-size: 40px;
 }
 
+QLabel#routeLabel {
+    font-size: 30px;
+    font-weight: bold;
+}
+
+QLabel#directionLabel {
+    font-size: 30px;
+    font-weight: bold;
+}
+
+QLabel#platformLabel {
+    font-size: 20px;
+}
+
+QLabel#timeLabel {
+    font-size: 30px;
+    font-weight: bold;
+}
+
 LessonWidget, DepartureWidget {
     background-color: #2b2d31;
     border: 1px solid #3f4147;
@@ -47,7 +66,6 @@ LessonWidget[status="cancelled"] QLabel#subjectLabel {
 }
 
 QLabel#timeLabel {
-    color: #949ba4;
     font-size: 26px;
 }
 
