@@ -1,4 +1,7 @@
+from datetime import datetime
+
 from PySide6 import QtWidgets
+from PySide6.QtCore import QTimer
 
 from smartmonitor.widgets.base import BaseWidget, WidgetEventMixin
 
@@ -10,9 +13,14 @@ class NavigationWidget(BaseWidget):
         self.navbar = BaseWidget(self)
         self.navbar.setFixedHeight(50)
         self.navbar.widget_layout = QtWidgets.QHBoxLayout(self.navbar)
+        self.datetime_label = QtWidgets.QLabel(self.navbar)
+        self.navbar.widget_layout.addWidget(self.datetime_label)
         self.widget_layout.addWidget(self.navbar)
         self.stack = QtWidgets.QStackedWidget(self)
         self.widget_layout.addWidget(self.stack)
+        self.datetime_timer = QTimer(self, interval=5000)
+        self.datetime_timer.timeout.connect(self.update_datetime_label)
+        self.datetime_timer.start()
 
     def add_tab(self, text: str, widget: QtWidgets.QWidget) -> "NavigationWidget":
         self.stack.addWidget(widget)
@@ -24,3 +32,6 @@ class NavigationWidget(BaseWidget):
             )
         self.navbar.widget_layout.addWidget(button)
         return self
+
+    def update_datetime_label(self):
+        self.datetime_label.setText(datetime.now().strftime("%Y-%m-%d %H:%M"))
