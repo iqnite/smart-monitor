@@ -109,6 +109,8 @@ class UntisWidget(BaseWidget):
             return
         self.label.setVisible(False)
         for lesson in timetable.lessons:
+            if lesson.subject in self.config.hidden_subjects:
+                continue
             lesson_widget = LessonWidget(self, lesson)
             self.lesson_widgets.append(lesson_widget)
             self.widget_layout.addWidget(lesson_widget)

@@ -21,6 +21,7 @@ class UntisConnectionConfig:
 class UntisConfig:
     connection: UntisConnectionConfig
     klasse: str
+    hidden_subjects: list[str]
     refresh_interval: int
 
 
@@ -84,6 +85,7 @@ def load_config(path: str | Path | None = None) -> Config:
                         school=untis.get("connection", {}).get("school", ""),
                         useragent=untis.get("connection", {}).get("useragent", ""),
                     ),
+                    hidden_subjects=untis.get("hidden_subjects", []),
                     klasse=untis.get("klasse", ""),
                     refresh_interval=untis.get("refresh_interval", 60),
                 )

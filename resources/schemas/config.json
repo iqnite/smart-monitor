@@ -81,6 +81,12 @@
           "klasse": {
             "type": "string"
           },
+          "hidden_subjects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "refresh_interval": {
             "type": "integer",
             "minimum": 1
