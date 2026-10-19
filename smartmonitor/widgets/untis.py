@@ -108,9 +108,9 @@ class UntisWidget(BaseWidget):
             self.label.setText("No timetable available.")
             return
         self.label.setVisible(False)
-        self.lesson_widgets = []
         for lesson in timetable.lessons:
             lesson_widget = LessonWidget(self, lesson)
+            self.lesson_widgets.append(lesson_widget)
             self.widget_layout.addWidget(lesson_widget)
 
     @Slot(str)
