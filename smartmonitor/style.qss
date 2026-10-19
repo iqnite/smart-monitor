@@ -18,13 +18,11 @@ QPushButton#navButton {
     font-size: 40px;
 }
 
-LessonWidget {
+LessonWidget, DepartureWidget {
     background-color: #2b2d31;
     border: 1px solid #3f4147;
     border-radius: 8px;
     padding: 8px;
-    min-width: 200px;
-    max-width: 200px;
 }
 
 LessonWidget[status="cancelled"] {
@@ -39,7 +37,7 @@ LessonWidget[status="substitute"] {
 
 QLabel#subjectLabel {
     color: #ffffff;
-    font-size: 16px;
+    font-size: 30px;
     font-weight: bold;
 }
 
@@ -50,12 +48,12 @@ LessonWidget[status="cancelled"] QLabel#subjectLabel {
 
 QLabel#timeLabel {
     color: #949ba4;
-    font-size: 12px;
+    font-size: 26px;
 }
 
 QLabel#statusLabel {
     color: #f59e0b;
-    font-size: 11px;
+    font-size: 30px;
     font-weight: bold;
 }
 
@@ -65,6 +63,6 @@ LessonWidget[status="cancelled"] QLabel#statusLabel {
 
 QLabel#notesLabel {
     color: #b5bac1;
-    font-size: 12px;
+    font-size: 26px;
     font-style: italic;
 }

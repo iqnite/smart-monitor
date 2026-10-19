@@ -108,14 +108,10 @@ class UntisWidget(BaseWidget):
             self.label.setText("No timetable available.")
             return
         self.label.setVisible(False)
-        self.lesson_widgets = [
-            LessonWidget(self, lesson) for lesson in timetable.lessons
-        ]
-        for lesson_widget in self.lesson_widgets:
-            self.widget_layout.addWidget(
-                lesson_widget,
-                alignment=Qt.AlignmentFlag.AlignCenter,  # pyright: ignore[reportCallIssue]
-            )
+        self.lesson_widgets = []
+        for lesson in timetable.lessons:
+            lesson_widget = LessonWidget(self, lesson)
+            self.widget_layout.addWidget(lesson_widget)
 
     @Slot(str)
     def handle_error(self, error_message: str):
@@ -136,7 +132,6 @@ class LessonWidget(BaseWidget):
         self.widget_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.widget_layout.setColumnStretch(0, 1)
         self.widget_layout.setColumnStretch(1, 2)
-        self.widget_layout.setColumnStretch(2, 1)
         self.start_label = QtWidgets.QLabel(lesson.start.strftime("%H:%M"), self)
         self.start_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.end_label = QtWidgets.QLabel(lesson.end.strftime("%H:%M"), self)
@@ -161,13 +156,13 @@ class LessonWidget(BaseWidget):
             self.status_label, 0, 2, alignment=Qt.AlignmentFlag.AlignCenter
         )
         self.widget_layout.addWidget(
-            self.subject_label, 1, 1, alignment=Qt.AlignmentFlag.AlignCenter
+            self.subject_label, 0, 1, alignment=Qt.AlignmentFlag.AlignCenter
         )
         self.widget_layout.addWidget(
-            self.end_label, 2, 0, alignment=Qt.AlignmentFlag.AlignCenter
+            self.end_label, 1, 0, alignment=Qt.AlignmentFlag.AlignCenter
         )
         self.widget_layout.addWidget(
-            self.notes_label, 2, 1, alignment=Qt.AlignmentFlag.AlignCenter
+            self.notes_label, 1, 1, alignment=Qt.AlignmentFlag.AlignCenter
         )
         self._update_elided_notes()
         self.start_label.setObjectName("timeLabel")
