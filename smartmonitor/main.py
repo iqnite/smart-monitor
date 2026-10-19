@@ -9,10 +9,11 @@ from smartmonitor import (
     Texts,
     UntisWidget,
     WebWidget,
+    ScrollAreaWidget,
+    WidgetEventMixin,
     WidgetLayoutMixin,
     load_config,
 )
-from smartmonitor.widgets.base import WidgetEventMixin
 
 
 class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
@@ -30,6 +31,7 @@ class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
     def generate_widgets(self):
         for widget_config in self.config.widgets:
             widget = None
+            scroll_area = ScrollAreaWidget(self)
             if widget_config.type == "web":
                 web_config = self.config.web.get(widget_config.name)
                 if web_config:
@@ -40,15 +42,17 @@ class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
             elif widget_config.type == "ivb":
                 ivb_config = self.config.ivb.get(widget_config.name)
                 if ivb_config:
-                    widget = IVBWidget(self, ivb_config)
-                    self.navigation.add_tab(widget_config.title, widget)
+                    widget = IVBWidget(scroll_area, ivb_config)
+                    scroll_area.setWidget(widget)
+                    self.navigation.add_tab(widget_config.title, scroll_area)
                 else:
                     print(f"[ERROR] IVB config for '{widget_config.name}' not found.")
             elif widget_config.type == "untis":
                 untis_config = self.config.untis.get(widget_config.name)
                 if untis_config:
-                    widget = UntisWidget(self, self, untis_config)
-                    self.navigation.add_tab(widget_config.title, widget)
+                    widget = UntisWidget(scroll_area, self, untis_config)
+                    scroll_area.setWidget(widget)
+                    self.navigation.add_tab(widget_config.title, scroll_area)
                 else:
                     print(f"[ERROR] Untis config for '{widget_config.name}' not found.")
         current_widget = self.navigation.stack.currentWidget()
