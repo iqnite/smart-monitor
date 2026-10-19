@@ -4,6 +4,7 @@ import sys
 from PySide6 import QtWidgets
 
 from smartmonitor import (
+    IVBWidget,
     NavigationWidget,
     Texts,
     UntisWidget,
@@ -36,6 +37,13 @@ class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
                     self.navigation.add_tab(widget_config.title, widget)
                 else:
                     print(f"[ERROR] Web config for '{widget_config.name}' not found.")
+            elif widget_config.type == "ivb":
+                ivb_config = self.config.ivb.get(widget_config.name)
+                if ivb_config:
+                    widget = IVBWidget(self, ivb_config)
+                    self.navigation.add_tab(widget_config.title, widget)
+                else:
+                    print(f"[ERROR] IVB config for '{widget_config.name}' not found.")
             elif widget_config.type == "untis":
                 untis_config = self.config.untis.get(widget_config.name)
                 if untis_config:

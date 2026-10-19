@@ -25,10 +25,18 @@ class UntisConfig:
 
 
 @dataclass
+class IVBConfig:
+    url: str
+    stopID: int
+    refresh_interval: int
+
+
+@dataclass
 class Config:
     widgets: list[WidgetConfig]
     web: dict[str, WebConfig]
     untis: dict[str, UntisConfig]
+    ivb: dict[str, IVBConfig]
 
 
 @dataclass
@@ -59,6 +67,14 @@ def load_config(path: str | Path | None = None) -> Config:
                 )
                 for widget in data.get("widgets", [])
             ],
+            ivb={
+                ivb_id: IVBConfig(
+                    url=ivb.get("url", ""),
+                    stopID=ivb.get("stopID", 0),
+                    refresh_interval=ivb.get("refresh_interval", 30),
+                )
+                for ivb_id, ivb in data.get("ivb", {}).items()
+            },
             untis={
                 untis_id: UntisConfig(
                     connection=UntisConnectionConfig(

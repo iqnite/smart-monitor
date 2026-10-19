@@ -33,6 +33,25 @@
         "required": ["url"]
       }
     },
+    "ivb": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "stopID": {
+            "type": "integer"
+          },
+          "refresh_interval": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": ["url", "stopID"]
+      }
+    },
     "untis": {
       "type": "object",
       "additionalProperties": {
