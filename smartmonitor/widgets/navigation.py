@@ -36,4 +36,4 @@ class NavigationWidget(BaseWidget):
         return self
 
     def update_datetime_label(self):
-        self.datetime_label.setText(datetime.now().strftime("%Y-%m-%d %H:%M"))
+        self.datetime_label.setText(datetime.now().strftime("%H:%M | %d/%m/%Y"))
