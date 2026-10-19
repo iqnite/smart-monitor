@@ -10,6 +10,7 @@ from smartmonitor import (
     WidgetLayoutMixin,
     load_config,
 )
+from smartmonitor.widgets.base import WidgetEventMixin
 
 
 class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
@@ -37,12 +38,13 @@ class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
             elif widget_config.type == "untis":
                 untis_config = self.config.untis.get(widget_config.name)
                 if untis_config:
-                    widget = UntisWidget(self, untis_config)
+                    widget = UntisWidget(self, self, untis_config)
                     self.navigation.add_tab(widget_config.title, widget)
                 else:
                     print(f"[ERROR] Untis config for '{widget_config.name}' not found.")
-            if widget:
-                widget.on_show()
+        current_widget = self.navigation.stack.currentWidget()
+        if isinstance(current_widget, WidgetEventMixin):
+            current_widget.on_show()
 
 
 def main():

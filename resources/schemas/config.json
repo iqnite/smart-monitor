@@ -61,6 +61,10 @@
           },
           "klasse": {
             "type": "string"
+          },
+          "refresh_interval": {
+            "type": "integer",
+            "minimum": 1
           }
         },
         "required": ["connection", "klasse"]

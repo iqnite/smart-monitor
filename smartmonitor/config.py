@@ -21,6 +21,7 @@ class UntisConnectionConfig:
 class UntisConfig:
     connection: UntisConnectionConfig
     klasse: str
+    refresh_interval: int
 
 
 @dataclass
@@ -68,6 +69,7 @@ def load_config(path: str | Path | None = None) -> Config:
                         useragent=untis.get("connection", {}).get("useragent", ""),
                     ),
                     klasse=untis.get("klasse", ""),
+                    refresh_interval=untis.get("refresh_interval", 60),
                 )
                 for untis_id, untis in data.get("untis", {}).items()
             },

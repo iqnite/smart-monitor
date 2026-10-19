@@ -1,23 +1,30 @@
-from PySide6.QtWidgets import QBoxLayout, QWidget
+from PySide6.QtWidgets import QLayout, QStackedWidget, QWidget
 
 
 class WidgetLayoutMixin:
     @property
-    def widget_layout(self) -> QBoxLayout:
+    def widget_layout(self) -> QLayout:
         layout = getattr(self, "layout")()
-        if not isinstance(layout, QBoxLayout):
-            raise TypeError("The widget layout is not a QBoxLayout.")
+        if not isinstance(layout, QLayout):
+            raise TypeError("The widget layout is not a QLayout.")
         return layout
 
     @widget_layout.setter
-    def widget_layout(self, layout: QBoxLayout) -> None:
-        if not isinstance(layout, QBoxLayout):
-            raise TypeError("The widget layout is not a QBoxLayout.")
+    def widget_layout(self, layout: QLayout) -> None:
+        if not isinstance(layout, QLayout):
+            raise TypeError("The widget layout is not a QLayout.")
         getattr(self, "setLayout")(layout)
 
 
-class WidgetEventInterface:
+class WidgetEventMixin:
     def on_show(self) -> None: ...
+    def on_hide(self) -> None: ...
+
+    def _on_stack_change(self, stack: QStackedWidget) -> None:
+        if stack.currentWidget() == self:
+            self.on_show()
+        else:
+            self.on_hide()
 
 
-class BaseWidget(QWidget, WidgetEventInterface, WidgetLayoutMixin): ...
+class BaseWidget(QWidget, WidgetEventMixin, WidgetLayoutMixin): ...

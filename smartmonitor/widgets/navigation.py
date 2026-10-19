@@ -1,6 +1,6 @@
 from PySide6 import QtWidgets
 
-from smartmonitor.widgets.base import BaseWidget, WidgetEventInterface
+from smartmonitor.widgets.base import BaseWidget, WidgetEventMixin
 
 
 class NavigationWidget(BaseWidget):
@@ -18,13 +18,9 @@ class NavigationWidget(BaseWidget):
         self.stack.addWidget(widget)
         button = QtWidgets.QPushButton(text)
         button.clicked.connect(lambda: self.stack.setCurrentWidget(widget))
-        if isinstance(widget, WidgetEventInterface):
+        if isinstance(widget, WidgetEventMixin):
             self.stack.currentChanged.connect(
-                lambda index: (
-                    widget.on_show()
-                    if self.stack.widget(index) == widget
-                    else None
-                )
+                lambda: widget._on_stack_change(self.stack)
             )
         self.navbar.widget_layout.addWidget(button)
         return self
