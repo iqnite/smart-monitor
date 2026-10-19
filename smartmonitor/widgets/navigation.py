@@ -11,9 +11,10 @@ class NavigationWidget(BaseWidget):
         super().__init__(parent)
         self.widget_layout = QtWidgets.QVBoxLayout(self)
         self.navbar = BaseWidget(self)
-        self.navbar.setFixedHeight(50)
+        self.navbar.setObjectName("navbar")
         self.navbar.widget_layout = QtWidgets.QHBoxLayout(self.navbar)
         self.datetime_label = QtWidgets.QLabel(self.navbar)
+        self.datetime_label.setObjectName("datetimeLabel")
         self.navbar.widget_layout.addWidget(self.datetime_label)
         self.widget_layout.addWidget(self.navbar)
         self.stack = QtWidgets.QStackedWidget(self)
@@ -25,6 +26,7 @@ class NavigationWidget(BaseWidget):
     def add_tab(self, text: str, widget: QtWidgets.QWidget) -> "NavigationWidget":
         self.stack.addWidget(widget)
         button = QtWidgets.QPushButton(text)
+        button.setObjectName("navButton")
         button.clicked.connect(lambda: self.stack.setCurrentWidget(widget))
         if isinstance(widget, WidgetEventMixin):
             self.stack.currentChanged.connect(

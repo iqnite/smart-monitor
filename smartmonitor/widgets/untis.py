@@ -126,7 +126,6 @@ class LessonWidget(BaseWidget):
     def __init__(self, parent, lesson: Lesson):
         super().__init__(parent)
         self.lesson = lesson
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         status_state = (
             "cancelled"
             if lesson.is_cancelled
