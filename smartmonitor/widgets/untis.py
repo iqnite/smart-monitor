@@ -4,7 +4,7 @@ from typing import List, Tuple
 
 import webuntis
 from PySide6 import QtWidgets
-from PySide6.QtCore import QThreadPool, QTimer, Qt, Slot
+from PySide6.QtCore import Qt, QThreadPool, QTimer, Slot
 from webuntis.objects import PeriodList
 
 from smartmonitor.config import UntisConfig
