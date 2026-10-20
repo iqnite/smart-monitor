@@ -1,0 +1,205 @@
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import List
+
+from google.auth.external_account_authorized_user import Credentials
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import InstalledAppFlow
+from googleapiclient.discovery import build
+from PySide6 import QtWidgets
+from PySide6.QtCore import Qt, QThreadPool, QTimer, Slot
+
+from smartmonitor.config import GoogleConfig
+from smartmonitor.widgets.base import BaseWidget
+from smartmonitor.worker import ApiWorker
+
+SCOPES = [
+    "https://www.googleapis.com/auth/calendar.readonly",
+    "https://www.googleapis.com/auth/tasks.readonly",
+]
+
+
+@dataclass
+class AgendaItem:
+    title: str
+    dt: datetime
+    display_time: str
+    item_type: str
+    is_all_day: bool = False
+    notes: str = ""
+
+
+class GoogleCalendarWidget(BaseWidget):
+    def __init__(self, parent, config: GoogleConfig):
+        super().__init__(parent)
+        self.config = config
+        self.thread_pool = QThreadPool.globalInstance()
+        self.timer = QTimer(self, interval=config.refresh_interval * 1000)
+        self.timer.timeout.connect(self.update_agenda)
+
+        self.widget_layout = QtWidgets.QVBoxLayout(self)
+        self.status_label = QtWidgets.QLabel("Loading calendar & tasks...", self)
+        self.widget_layout.addWidget(self.status_label)
+        self.item_widgets: List[AgendaItemWidget] = []
+
+    def on_show(self):
+        self.update_agenda()
+        self.timer.start()
+
+    def on_hide(self):
+        self.timer.stop()
+
+    def _get_credentials(self) -> Credentials:
+        creds = None
+        token_file = Path(self.config.token_path)
+
+        if token_file.exists():
+            creds = Credentials.from_authorized_user_file(str(token_file), SCOPES)
+
+        if not creds or not creds.valid:
+            if creds and creds.expired and creds.refresh_token:
+                creds.refresh(Request())
+            else:
+                flow = InstalledAppFlow.from_client_secrets_file(
+                    self.config.credentials_path, SCOPES
+                )
+                creds = flow.run_local_server(port=0)
+            token_file.write_text(creds.to_json(), encoding="utf-8")
+        if not creds or not creds.valid:
+            raise Exception("Failed to obtain valid Google credentials.")
+        return creds
+
+    def update_agenda(self):
+        worker = ApiWorker(self.fetch_agenda)
+        worker.signals.finished.connect(self.update_display)
+        worker.signals.error.connect(self.handle_error)
+        self.thread_pool.start(worker)
+
+    def fetch_agenda(self) -> List[AgendaItem]:
+        creds = self._get_credentials()
+        now_utc = datetime.now(timezone.utc).isoformat()
+        local_tz = datetime.now().astimezone().tzinfo
+        items: List[AgendaItem] = []
+
+        cal_service = build("calendar", "v3", credentials=creds, cache_discovery=False)
+        events_result = (
+            cal_service.events()
+            .list(
+                calendarId=self.config.calendar_id,
+                timeMin=now_utc,
+                maxResults=self.config.max_items,
+                singleEvents=True,
+                orderBy="startTime",
+            )
+            .execute()
+        )
+
+        for event in events_result.get("items", []):
+            start_data = event.get("start", {})
+            if "dateTime" in start_data:
+                dt = datetime.fromisoformat(start_data["dateTime"]).astimezone(local_tz)
+                display_time = dt.strftime("%d.%m. %H:%M")
+                is_all_day = False
+            else:
+                dt = datetime.fromisoformat(start_data["date"]).replace(tzinfo=local_tz)
+                display_time = dt.strftime("%d.%m. (All day)")
+                is_all_day = True
+
+            items.append(
+                AgendaItem(
+                    title=event.get("summary", "(No title)"),
+                    dt=dt,
+                    display_time=display_time,
+                    item_type="event",
+                    is_all_day=is_all_day,
+                    notes=event.get("location", ""),
+                )
+            )
+
+        tasks_service = build("tasks", "v1", credentials=creds, cache_discovery=False)
+        tasklists = tasks_service.tasklists().list(maxResults=10).execute()
+
+        for tasklist in tasklists.get("items", []):
+            tasks_result = (
+                tasks_service.tasks()
+                .list(
+                    tasklist=tasklist["id"],
+                    showCompleted=False,
+                    maxResults=self.config.max_items,
+                )
+                .execute()
+            )
+            for task in tasks_result.get("items", []):
+                due_str = task.get("due")
+                if due_str:
+                    dt = datetime.fromisoformat(
+                        due_str.replace("Z", "+00:00")
+                    ).astimezone(local_tz)
+                    display_time = f"Due {dt.strftime('%d.%m.')}"
+                else:
+                    # Place tasks without a due date at the end of today
+                    dt = datetime.now(local_tz).replace(hour=23, minute=59)
+                    display_time = "Task"
+
+                items.append(
+                    AgendaItem(
+                        title=task.get("title", "(Untitled Task)"),
+                        dt=dt,
+                        display_time=display_time,
+                        item_type="task",
+                        notes=task.get("notes", ""),
+                    )
+                )
+
+        items.sort(key=lambda x: x.dt)
+        return items[: self.config.max_items]
+
+    @Slot(list)
+    def update_display(self, items: List[AgendaItem]):
+        for old_widget in self.item_widgets:
+            self.widget_layout.removeWidget(old_widget)
+            old_widget.deleteLater()
+        self.item_widgets.clear()
+
+        if not items:
+            self.status_label.setVisible(True)
+            self.status_label.setText("No upcoming events or tasks.")
+            return
+
+        self.status_label.setVisible(False)
+        for item in items:
+            widget = AgendaItemWidget(self, item)
+            self.item_widgets.append(widget)
+            self.widget_layout.addWidget(widget)
+
+    @Slot(str)
+    def handle_error(self, error_message: str):
+        self.status_label.setVisible(True)
+        self.status_label.setText(f"Google API Error: {error_message}")
+
+
+class AgendaItemWidget(BaseWidget):
+    def __init__(self, parent, item: AgendaItem):
+        super().__init__(parent)
+        self.item = item
+        self.setProperty("itemType", item.item_type)
+        self.widget_layout = QtWidgets.QHBoxLayout(self)
+
+        badge_text = "TASK" if item.item_type == "task" else "EVENT"
+        self.badge_label = QtWidgets.QLabel(badge_text, self)
+        self.badge_label.setObjectName("agendaBadge")
+
+        self.title_label = QtWidgets.QLabel(item.title, self)
+        self.title_label.setObjectName("agendaTitle")
+
+        self.time_label = QtWidgets.QLabel(item.display_time, self)
+        self.time_label.setObjectName("agendaTime")
+        self.time_label.setAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
+
+        self.widget_layout.addWidget(self.badge_label)
+        self.widget_layout.addWidget(self.title_label, stretch=1)
+        self.widget_layout.addWidget(self.time_label)

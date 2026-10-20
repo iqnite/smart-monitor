@@ -84,3 +84,37 @@ QLabel#notesLabel {
     font-size: 26px;
     font-style: italic;
 }
+
+AgendaItemWidget {
+    background-color: #2b2d31;
+    border-radius: 6px;
+    padding: 6px 10px;
+}
+
+AgendaItemWidget[itemType="event"] {
+    border-left: 4px solid #3b82f6;
+}
+
+AgendaItemWidget[itemType="task"] {
+    border-left: 4px solid #10b981;
+}
+
+QLabel#agendaBadge {
+    font-size: 10px;
+    font-weight: bold;
+    padding: 2px 5px;
+    border-radius: 3px;
+    background-color: #3f4147;
+    color: #ffffff;
+}
+
+QLabel#agendaTitle {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+QLabel#agendaTime {
+    color: #949ba4;
+    font-size: 12px;
+}

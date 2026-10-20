@@ -33,6 +33,32 @@
         "required": ["url"]
       }
     },
+    "google": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "credentials_path": {
+            "type": "string"
+          },
+          "token_path": {
+            "type": "string"
+          },
+          "calendar_id": {
+            "type": "string"
+          },
+          "max_items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "refresh_interval": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": []
+      }
+    },
     "ivb": {
       "type": "object",
       "additionalProperties": {

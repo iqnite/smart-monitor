@@ -14,6 +14,7 @@ from smartmonitor import (
     WidgetLayoutMixin,
     load_config,
 )
+from smartmonitor.widgets.agenda import GoogleCalendarWidget
 
 
 class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
@@ -39,6 +40,14 @@ class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
                     self.navigation.add_tab(widget_config.title, widget)
                 else:
                     print(f"[ERROR] Web config for '{widget_config.name}' not found.")
+            elif widget_config.type == "agenda":
+                google_config = self.config.google.get(widget_config.name)
+                if google_config:
+                    widget = GoogleCalendarWidget(self, google_config)
+                    scroll_area.setWidget(widget)
+                    self.navigation.add_tab(widget_config.title, scroll_area)
+                else:
+                    print(f"[ERROR] Google config for '{widget_config.name}' not found.")
             elif widget_config.type == "ivb":
                 ivb_config = self.config.ivb.get(widget_config.name)
                 if ivb_config:

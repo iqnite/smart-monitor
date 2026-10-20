@@ -26,6 +26,15 @@ class UntisConfig:
 
 
 @dataclass
+class GoogleConfig:
+    credentials_path: str
+    token_path: str
+    calendar_id: str
+    max_items: int
+    refresh_interval: int
+
+
+@dataclass
 class IVBConfig:
     url: str
     stopID: int
@@ -39,6 +48,7 @@ class Config:
     web: dict[str, WebConfig]
     untis: dict[str, UntisConfig]
     ivb: dict[str, IVBConfig]
+    google: dict[str, GoogleConfig]
 
 
 @dataclass
@@ -98,5 +108,15 @@ def load_config(path: str | Path | None = None) -> Config:
                     url=web.get("url", ""),
                 )
                 for web_id, web in data.get("web", {}).items()
+            },
+            google={
+                google_id: GoogleConfig(
+                    credentials_path=google.get("credentials_path", "temp/credentials.json"),
+                    token_path=google.get("token_path", "temp/token.json"),
+                    calendar_id=google.get("calendar_id", "primary"),
+                    max_items=google.get("max_items", 8),
+                    refresh_interval=google.get("refresh_interval", 300),
+                )
+                for google_id, google in data.get("google", {}).items()
             },
         )
