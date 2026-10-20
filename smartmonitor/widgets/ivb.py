@@ -109,7 +109,7 @@ class DepartureWidget(BaseWidget):
         self.direction_label.setObjectName("directionLabel")
         self.platform_label.setObjectName("platformLabel")
         self.time_label.setObjectName("timeLabel")
+        self.widget_layout.addWidget(self.platform_label)
         self.widget_layout.addWidget(self.route_label)
         self.widget_layout.addWidget(self.direction_label)
-        self.widget_layout.addWidget(self.platform_label)
         self.widget_layout.addWidget(self.time_label)
