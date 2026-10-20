@@ -107,4 +107,4 @@ class NavigationWidget(BaseWidget):
             self.stack.slide_to_index(prev_idx, direction="right")
 
     def update_datetime_label(self):
-        self.datetime_label.setText(datetime.now().strftime("%H:%M | %d/%m/%Y"))
+        self.datetime_label.setText(datetime.now().strftime("%H:%M | %d.%m.%Y"))
