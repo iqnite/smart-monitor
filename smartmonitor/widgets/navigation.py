@@ -56,11 +56,28 @@ class SwipeGestureFilter(QObject):
         return super().eventFilter(watched, event)
 
 
+class InteractionEventFilter(QObject):
+    def __init__(self, parent: "NavigationWidget"):
+        super().__init__(parent)
+        self.nav = parent
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() in (
+            QEvent.Type.MouseButtonPress,
+            QEvent.Type.KeyPress,
+            QEvent.Type.TouchBegin,
+        ):
+            self.nav.last_user_interaction_time = datetime.now()
+        return super().eventFilter(watched, event)
+
+
 class NavigationWidget(BaseWidget):
     def __init__(self, parent, config: Config):
         super().__init__(parent)
         self.config = config
         self.last_refresh_time = datetime.now()
+        self.last_auto_change_time = datetime.now()
+        self.last_user_interaction_time = datetime.now()
         self.time_widget_indices: dict[time, int] = {}
         self.widget_layout = QtWidgets.QVBoxLayout(self)
         self.navbar = BaseWidget(self)
@@ -77,6 +94,10 @@ class NavigationWidget(BaseWidget):
         self.swipe_filter = SwipeGestureFilter(self, threshold=50)
         self.installEventFilter(self.swipe_filter)
         self.stack.installEventFilter(self.swipe_filter)
+
+        self.interaction_filter = InteractionEventFilter(self)
+        self.installEventFilter(self.interaction_filter)
+        self.stack.installEventFilter(self.interaction_filter)
 
         self.timer = QTimer(self, interval=5000)
         self.timer.timeout.connect(self.refresh)
@@ -177,4 +198,13 @@ class NavigationWidget(BaseWidget):
                 )
             ):
                 self.stack.slide_to_index(index)
+        if self.config.general.change_interval:
+            if (
+                datetime.now() - self.last_auto_change_time
+            ).total_seconds() >= self.config.general.change_interval:
+                if (
+                    datetime.now() - self.last_user_interaction_time
+                ).total_seconds() >= self.config.general.change_interval:
+                    self.next_page()
+                    self.last_auto_change_time = datetime.now()
         self.last_refresh_time = datetime.now()

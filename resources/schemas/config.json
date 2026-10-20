@@ -28,6 +28,15 @@
         "required": ["type"]
       }
     },
+    "general": {
+      "type": "object",
+      "properties": {
+        "change_interval": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "web": {
       "type": "object",
       "additionalProperties": {

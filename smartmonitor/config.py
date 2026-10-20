@@ -45,10 +45,16 @@ class IVBConfig:
 @dataclass
 class Config:
     widgets: list[WidgetConfig]
+    general: GeneralConfig
     web: dict[str, WebConfig]
     untis: dict[str, UntisConfig]
     ivb: dict[str, IVBConfig]
     google: dict[str, GoogleConfig]
+
+
+@dataclass
+class GeneralConfig:
+    change_interval: int
 
 
 @dataclass
@@ -81,6 +87,9 @@ def load_config(path: str | Path | None = None) -> Config:
                 )
                 for widget in data.get("widgets", [])
             ],
+            general=GeneralConfig(
+                change_interval=data.get("general", {}).get("change_interval", 0)
+            ),
             ivb={
                 ivb_id: IVBConfig(
                     url=ivb.get("url", ""),
