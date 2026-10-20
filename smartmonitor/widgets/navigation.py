@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, time
 
 from PySide6 import QtCore, QtWidgets
-from PySide6.QtCore import QEvent, QObject, QPoint, QTimer
+from PySide6.QtCore import QEvent, QObject, QPoint, QTimer, Slot
 
 from smartmonitor.config import Config
 from smartmonitor.widgets.agenda import GoogleCalendarWidget
@@ -60,6 +60,8 @@ class NavigationWidget(BaseWidget):
     def __init__(self, parent, config: Config):
         super().__init__(parent)
         self.config = config
+        self.last_refresh_time = datetime.now()
+        self.time_widget_indices: dict[time, int] = {}
         self.widget_layout = QtWidgets.QVBoxLayout(self)
         self.navbar = BaseWidget(self)
         self.navbar.setObjectName("navbar")
@@ -99,6 +101,15 @@ class NavigationWidget(BaseWidget):
         for widget_config in self.config.widgets:
             widget = None
             scroll_area = ScrollAreaWidget(self)
+            if widget_config.display_at:
+                for display_time in widget_config.display_at:
+                    try:
+                        time_obj = datetime.strptime(display_time, "%H:%M").time()
+                        self.time_widget_indices[time_obj] = self.stack.count()
+                    except ValueError:
+                        print(
+                            f"[ERROR] Invalid time format '{display_time}' for widget '{widget_config.name}'. Expected 'HH:MM'."
+                        )
             if widget_config.type == "web":
                 web_config = self.config.web.get(widget_config.name)
                 if web_config:
@@ -153,5 +164,17 @@ class NavigationWidget(BaseWidget):
             prev_idx = (self.stack.currentIndex() - 1 + count) % count
             self.stack.slide_to_index(prev_idx, direction="right")
 
+    @Slot()
     def refresh(self):
         self.datetime_label.setText(datetime.now().strftime("%H:%M | %d.%m.%Y"))
+        for switch_time, index in self.time_widget_indices.items():
+            if (
+                self.stack.currentIndex() != index
+                and datetime.now().time() >= switch_time
+                and self.last_refresh_time
+                < datetime.now().replace(
+                    hour=switch_time.hour, minute=switch_time.minute
+                )
+            ):
+                self.stack.slide_to_index(index)
+        self.last_refresh_time = datetime.now()

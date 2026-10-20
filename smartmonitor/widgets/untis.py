@@ -78,7 +78,6 @@ class UntisWidget(BaseWidget):
         self.timer.stop()
 
     def update_timetable(self):
-        self.label.setVisible(True)
         self.label.setText(self.main_window.texts("loading_timetable"))
         worker = ApiWorker(self.fetch_timetable)
         worker.signals.finished.connect(self.update_display)
@@ -118,6 +117,7 @@ class UntisWidget(BaseWidget):
     @Slot(str)
     def handle_error(self, error_message: str):
         self.label.setText(f"Error fetching timetable: {error_message}")
+        self.label.setVisible(True)
 
 
 class LessonWidget(BaseWidget):
