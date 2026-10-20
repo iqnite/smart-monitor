@@ -130,14 +130,11 @@ class LessonWidget(BaseWidget):
             else "substitute" if lesson.is_substitute else "regular"
         )
         self.setProperty("status", status_state)
-        self.widget_layout = QtWidgets.QGridLayout(self)
-        self.widget_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.widget_layout.setColumnStretch(0, 1)
-        self.widget_layout.setColumnStretch(1, 2)
-        self.start_label = QtWidgets.QLabel(lesson.start.strftime("%H:%M"), self)
-        self.start_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.end_label = QtWidgets.QLabel(lesson.end.strftime("%H:%M"), self)
-        self.end_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.widget_layout = QtWidgets.QHBoxLayout(self)
+        self.time_label = QtWidgets.QLabel(
+            lesson.start.strftime("%H:%M") + " - " + lesson.end.strftime("%H:%M"), self
+        )
+        self.time_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         status_text = (
             "X" if lesson.is_cancelled else "/" if lesson.is_substitute else ""
         )
@@ -151,24 +148,12 @@ class LessonWidget(BaseWidget):
             QtWidgets.QSizePolicy.Policy.Ignored,
             QtWidgets.QSizePolicy.Policy.Preferred,
         )
-        self.widget_layout.addWidget(
-            self.start_label, 0, 0, alignment=Qt.AlignmentFlag.AlignCenter
-        )
-        self.widget_layout.addWidget(
-            self.status_label, 0, 2, alignment=Qt.AlignmentFlag.AlignCenter
-        )
-        self.widget_layout.addWidget(
-            self.subject_label, 0, 1, alignment=Qt.AlignmentFlag.AlignCenter
-        )
-        self.widget_layout.addWidget(
-            self.end_label, 1, 0, alignment=Qt.AlignmentFlag.AlignCenter
-        )
-        self.widget_layout.addWidget(
-            self.notes_label, 1, 1, alignment=Qt.AlignmentFlag.AlignCenter
-        )
+        self.widget_layout.addWidget(self.time_label)
+        self.widget_layout.addWidget(self.subject_label)
+        self.widget_layout.addWidget(self.status_label)
+        self.widget_layout.addWidget(self.notes_label)
         self._update_elided_notes()
-        self.start_label.setObjectName("timeLabel")
-        self.end_label.setObjectName("timeLabel")
+        self.time_label.setObjectName("timeLabel")
         self.subject_label.setObjectName("subjectLabel")
         self.status_label.setObjectName("statusLabel")
         self.notes_label.setObjectName("notesLabel")
