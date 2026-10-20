@@ -83,7 +83,7 @@ class IVBWidget(BaseWidget):
 
         self.status_label.setVisible(False)
         for dep in departures[:8]:
-            row = DepartureWidget(self, dep)
+            row = DepartureWidget(self, dep, self.config)
             self.widget_layout.addWidget(row)
             self.row_widgets.append(row)
 
@@ -94,8 +94,12 @@ class IVBWidget(BaseWidget):
 
 
 class DepartureWidget(BaseWidget):
-    def __init__(self, parent, departure: Departure):
+    def __init__(self, parent, departure: Departure, config: IVBConfig):
         super().__init__(parent)
+        self.config = config
+        self.departure = departure
+        raw_color = self.config.colors.get(departure.route, "FFFFFF").lstrip("#")
+        self.setStyleSheet(f"DepartureWidget {{ border: 5px solid #{raw_color}; }}")
         self.widget_layout = QtWidgets.QHBoxLayout(self)
         self.route_label = QtWidgets.QLabel(departure.route, self)
         self.direction_label = QtWidgets.QLabel(departure.direction, self)

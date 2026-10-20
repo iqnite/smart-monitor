@@ -1,8 +1,8 @@
 import json
 import os
-
 from dataclasses import dataclass
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -29,6 +29,7 @@ class UntisConfig:
 class IVBConfig:
     url: str
     stopID: int
+    colors: dict[str, str]
     refresh_interval: int
 
 
@@ -72,6 +73,7 @@ def load_config(path: str | Path | None = None) -> Config:
                 ivb_id: IVBConfig(
                     url=ivb.get("url", ""),
                     stopID=ivb.get("stopID", 0),
+                    colors=ivb.get("colors", {}),
                     refresh_interval=ivb.get("refresh_interval", 30),
                 )
                 for ivb_id, ivb in data.get("ivb", {}).items()

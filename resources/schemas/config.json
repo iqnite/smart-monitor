@@ -47,6 +47,12 @@
           "refresh_interval": {
             "type": "integer",
             "minimum": 1
+          },
+          "colors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "required": ["url", "stopID"]
