@@ -3,8 +3,13 @@ from datetime import datetime
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import QEvent, QObject, QPoint, QTimer
 
+from smartmonitor.config import Config
+from smartmonitor.widgets.agenda import GoogleCalendarWidget
 from smartmonitor.widgets.animated_stack import AnimatedStackedWidget
-from smartmonitor.widgets.base import BaseWidget, WidgetEventMixin
+from smartmonitor.widgets.base import BaseWidget, ScrollAreaWidget, WidgetEventMixin
+from smartmonitor.widgets.ivb import IVBWidget
+from smartmonitor.widgets.untis import UntisWidget
+from smartmonitor.widgets.web import WebWidget
 
 
 class SwipeGestureFilter(QObject):
@@ -52,8 +57,9 @@ class SwipeGestureFilter(QObject):
 
 
 class NavigationWidget(BaseWidget):
-    def __init__(self, parent=None):
+    def __init__(self, parent, config: Config):
         super().__init__(parent)
+        self.config = config
         self.widget_layout = QtWidgets.QVBoxLayout(self)
         self.navbar = BaseWidget(self)
         self.navbar.setObjectName("navbar")
@@ -70,9 +76,9 @@ class NavigationWidget(BaseWidget):
         self.installEventFilter(self.swipe_filter)
         self.stack.installEventFilter(self.swipe_filter)
 
-        self.datetime_timer = QTimer(self, interval=5000)
-        self.datetime_timer.timeout.connect(self.update_datetime_label)
-        self.datetime_timer.start()
+        self.timer = QTimer(self, interval=5000)
+        self.timer.timeout.connect(self.refresh)
+        self.timer.start()
 
     def add_tab(self, text: str, widget: QtWidgets.QWidget) -> "NavigationWidget":
         self.stack.addWidget(widget)
@@ -88,6 +94,47 @@ class NavigationWidget(BaseWidget):
             )
         self.navbar.widget_layout.addWidget(button)
         return self
+
+    def generate_widgets(self):
+        for widget_config in self.config.widgets:
+            widget = None
+            scroll_area = ScrollAreaWidget(self)
+            if widget_config.type == "web":
+                web_config = self.config.web.get(widget_config.name)
+                if web_config:
+                    widget = WebWidget(web_config.url)
+                    self.add_tab(widget_config.title, widget)
+                else:
+                    print(f"[ERROR] Web config for '{widget_config.name}' not found.")
+            elif widget_config.type == "agenda":
+                google_config = self.config.google.get(widget_config.name)
+                if google_config:
+                    widget = GoogleCalendarWidget(self, google_config)
+                    scroll_area.setWidget(widget)
+                    self.add_tab(widget_config.title, scroll_area)
+                else:
+                    print(
+                        f"[ERROR] Google config for '{widget_config.name}' not found."
+                    )
+            elif widget_config.type == "ivb":
+                ivb_config = self.config.ivb.get(widget_config.name)
+                if ivb_config:
+                    widget = IVBWidget(scroll_area, ivb_config)
+                    scroll_area.setWidget(widget)
+                    self.add_tab(widget_config.title, scroll_area)
+                else:
+                    print(f"[ERROR] IVB config for '{widget_config.name}' not found.")
+            elif widget_config.type == "untis":
+                untis_config = self.config.untis.get(widget_config.name)
+                if untis_config:
+                    widget = UntisWidget(scroll_area, self.parent(), untis_config)
+                    scroll_area.setWidget(widget)
+                    self.add_tab(widget_config.title, scroll_area)
+                else:
+                    print(f"[ERROR] Untis config for '{widget_config.name}' not found.")
+        current_widget = self.stack.currentWidget()
+        if isinstance(current_widget, WidgetEventMixin):
+            current_widget.on_show()
 
     def _install_filter_recursively(self, widget: QtWidgets.QWidget):
         widget.installEventFilter(self.swipe_filter)
@@ -106,5 +153,5 @@ class NavigationWidget(BaseWidget):
             prev_idx = (self.stack.currentIndex() - 1 + count) % count
             self.stack.slide_to_index(prev_idx, direction="right")
 
-    def update_datetime_label(self):
+    def refresh(self):
         self.datetime_label.setText(datetime.now().strftime("%H:%M | %d.%m.%Y"))

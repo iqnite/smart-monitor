@@ -23,7 +23,7 @@ class IVBWidget(BaseWidget):
         super().__init__(parent)
         self.config = config
         self.thread_pool = QThreadPool.globalInstance()
-        self.timer = QTimer(self, interval=config.refresh_interval * 10000)
+        self.timer = QTimer(self, interval=config.refresh_interval * 1000)
         self.timer.timeout.connect(self.update_departures)
 
         self.widget_layout = QtWidgets.QVBoxLayout(self)

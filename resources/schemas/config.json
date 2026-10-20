@@ -16,6 +16,9 @@
           },
           "title": {
             "type": "string"
+          },
+          "display_at": {
+            "type": "string"
           }
         },
         "required": ["type"]

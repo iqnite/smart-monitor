@@ -56,6 +56,7 @@ class WidgetConfig:
     type: str
     name: str
     title: str
+    display_at: str | None = None
 
 
 @dataclass
@@ -76,6 +77,7 @@ def load_config(path: str | Path | None = None) -> Config:
                     type=widget.get("type", ""),
                     name=widget.get("name", ""),
                     title=widget.get("title", ""),
+                    display_at=widget.get("display_at"),
                 )
                 for widget in data.get("widgets", [])
             ],
@@ -111,7 +113,9 @@ def load_config(path: str | Path | None = None) -> Config:
             },
             google={
                 google_id: GoogleConfig(
-                    credentials_path=google.get("credentials_path", "temp/credentials.json"),
+                    credentials_path=google.get(
+                        "credentials_path", "temp/credentials.json"
+                    ),
                     token_path=google.get("token_path", "temp/token.json"),
                     calendar_id=google.get("calendar_id", "primary"),
                     max_items=google.get("max_items", 8),
