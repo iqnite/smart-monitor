@@ -89,6 +89,9 @@ class UntisWidget(BaseWidget):
             day = (datetime.now() + timedelta(days=1)).date()
         else:
             day = datetime.now().date()
+        if day.weekday() >= 5:
+            # If it's the weekend, move to the next Monday
+            day += timedelta(days=(7 - day.weekday()))
         with webuntis.Session(  # pyright: ignore[reportPrivateImportUsage]
             **self.config.connection.__dict__
         ).login() as s:
