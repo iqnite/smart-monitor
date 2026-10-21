@@ -213,6 +213,10 @@ class AgendaItemWidget(BaseWidget):
 
         self.title_label = QtWidgets.QLabel(item.title, self)
         self.title_label.setObjectName("agendaTitle")
+        self.title_label.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Ignored,
+            QtWidgets.QSizePolicy.Policy.Preferred,
+        )
 
         self.time_label = QtWidgets.QLabel(item.display_time, self)
         self.time_label.setObjectName("agendaTime")
@@ -227,3 +231,21 @@ class AgendaItemWidget(BaseWidget):
         self.widget_layout.addWidget(self.badge_label)
         self.widget_layout.addWidget(self.title_label, stretch=1)
         self.widget_layout.addWidget(self.time_label)
+        self._update_elided_title()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._update_elided_title()
+
+    def _update_elided_title(self):
+        available_width = self.title_label.width()
+        if available_width <= 0:
+            self.title_label.setText(self.item.title)
+            return
+        self.title_label.setText(
+            self.title_label.fontMetrics().elidedText(
+                self.item.title,
+                Qt.TextElideMode.ElideRight,
+                available_width,
+            )
+        )
