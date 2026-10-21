@@ -79,6 +79,8 @@ class NavigationWidget(BaseWidget):
         self.last_auto_change_time = datetime.now()
         self.last_user_interaction_time = datetime.now()
         self.time_widget_indices: dict[time, int] = {}
+        self.is_pinned = False
+
         self.widget_layout = QtWidgets.QVBoxLayout(self)
         self.navbar = BaseWidget(self)
         self.navbar.setObjectName("navbar")
@@ -188,23 +190,24 @@ class NavigationWidget(BaseWidget):
     @Slot()
     def refresh(self):
         self.datetime_label.setText(datetime.now().strftime("%H:%M | %d.%m.%Y"))
-        for switch_time, index in self.time_widget_indices.items():
-            if (
-                self.stack.currentIndex() != index
-                and datetime.now().time() >= switch_time
-                and self.last_refresh_time
-                < datetime.now().replace(
-                    hour=switch_time.hour, minute=switch_time.minute
-                )
-            ):
-                self.stack.slide_to_index(index)
-        if self.config.general.change_interval:
-            if (
-                datetime.now() - self.last_auto_change_time
-            ).total_seconds() >= self.config.general.change_interval:
+        if not self.is_pinned:
+            for switch_time, index in self.time_widget_indices.items():
                 if (
-                    datetime.now() - self.last_user_interaction_time
+                    self.stack.currentIndex() != index
+                    and datetime.now().time() >= switch_time
+                    and self.last_refresh_time
+                    < datetime.now().replace(
+                        hour=switch_time.hour, minute=switch_time.minute
+                    )
+                ):
+                    self.stack.slide_to_index(index)
+            if self.config.general.change_interval:
+                if (
+                    datetime.now() - self.last_auto_change_time
                 ).total_seconds() >= self.config.general.change_interval:
-                    self.next_page()
-                    self.last_auto_change_time = datetime.now()
+                    if (
+                        datetime.now() - self.last_user_interaction_time
+                    ).total_seconds() >= self.config.general.change_interval:
+                        self.next_page()
+                        self.last_auto_change_time = datetime.now()
         self.last_refresh_time = datetime.now()
