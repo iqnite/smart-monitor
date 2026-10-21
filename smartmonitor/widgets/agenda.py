@@ -29,6 +29,7 @@ class AgendaItem:
     item_type: str
     is_all_day: bool = False
     notes: str = ""
+    color: str = ""
 
 
 class GoogleCalendarWidget(BaseWidget):
@@ -84,53 +85,71 @@ class GoogleCalendarWidget(BaseWidget):
         items: List[AgendaItem] = []
 
         cal_service = build("calendar", "v3", credentials=creds, cache_discovery=False)
-        events_result = (
-            cal_service.events()
-            .list(
-                calendarId=self.config.calendar_id,
-                timeMin=now_utc,
-                maxResults=self.config.max_items,
-                singleEvents=True,
-                orderBy="startTime",
-            )
-            .execute()
-        )
-
-        for event in events_result.get("items", []):
-            start_data = event.get("start", {})
-            if "dateTime" in start_data:
-                dt = datetime.fromisoformat(start_data["dateTime"]).astimezone(local_tz)
-                display_time = dt.strftime("%d.%m. %H:%M")
-                is_all_day = False
-            else:
-                dt = datetime.fromisoformat(start_data["date"]).replace(tzinfo=local_tz)
-                display_time = dt.strftime("%d.%m. (All day)")
-                is_all_day = True
-
-            items.append(
-                AgendaItem(
-                    title=event.get("summary", "(No title)"),
-                    dt=dt,
-                    display_time=display_time,
-                    item_type="event",
-                    is_all_day=is_all_day,
-                    notes=event.get("location", ""),
+        calendar_list_res = cal_service.calendarList().list().execute()
+        calendars = calendar_list_res.get("items", [])
+        for cal in calendars:
+            if not cal.get("selected", True):
+                continue
+            cal_id = cal["id"]
+            cal_summary = cal.get("summary", "")
+            try:
+                events_result = (
+                    cal_service.events()
+                    .list(
+                        calendarId=cal_id,
+                        timeMin=now_utc,
+                        maxResults=self.config.max_items,
+                        singleEvents=True,
+                        orderBy="startTime",
+                    )
+                    .execute()
                 )
-            )
+            except Exception:
+                continue
+            for event in events_result.get("items", []):
+                start_data = event.get("start", {})
+                if "dateTime" in start_data:
+                    dt = datetime.fromisoformat(start_data["dateTime"]).astimezone(
+                        local_tz
+                    )
+                    display_time = dt.strftime("%d.%m. %H:%M")
+                    is_all_day = False
+                elif "date" in start_data:
+                    dt = datetime.fromisoformat(start_data["date"]).replace(
+                        tzinfo=local_tz
+                    )
+                    display_time = dt.strftime("%d.%m. (All day)")
+                    is_all_day = True
+                else:
+                    continue
+                items.append(
+                    AgendaItem(
+                        title=event.get("summary", "(No title)"),
+                        dt=dt,
+                        display_time=display_time,
+                        item_type="event",
+                        is_all_day=is_all_day,
+                        notes=event.get("location") or cal_summary,
+                        color=cal.get("backgroundColor"),
+                    )
+                )
 
         tasks_service = build("tasks", "v1", credentials=creds, cache_discovery=False)
         tasklists = tasks_service.tasklists().list(maxResults=10).execute()
 
         for tasklist in tasklists.get("items", []):
-            tasks_result = (
-                tasks_service.tasks()
-                .list(
-                    tasklist=tasklist["id"],
-                    showCompleted=False,
-                    maxResults=self.config.max_items,
+            try:
+                tasks_result = (
+                    tasks_service.tasks()
+                    .list(
+                        tasklist=tasklist["id"],
+                        showCompleted=False,
+                        maxResults=self.config.max_items,
+                    )
+                    .execute()
                 )
-                .execute()
-            )
+            except Exception:
+                continue
             for task in tasks_result.get("items", []):
                 due_str = task.get("due")
                 if due_str:
@@ -150,6 +169,7 @@ class GoogleCalendarWidget(BaseWidget):
                         display_time=display_time,
                         item_type="task",
                         notes=task.get("notes", ""),
+                        color=tasklist.get("backgroundColor", "")
                     )
                 )
 
@@ -199,6 +219,10 @@ class AgendaItemWidget(BaseWidget):
         self.time_label.setAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
+
+        if item.color:
+            raw_color = item.color.lstrip("#")
+            self.setStyleSheet(f"AgendaItemWidget {{ border-left: 4px solid #{raw_color}; }}")
 
         self.widget_layout.addWidget(self.badge_label)
         self.widget_layout.addWidget(self.title_label, stretch=1)

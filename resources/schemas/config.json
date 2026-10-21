@@ -60,9 +60,6 @@
           "token_path": {
             "type": "string"
           },
-          "calendar_id": {
-            "type": "string"
-          },
           "max_items": {
             "type": "integer",
             "minimum": 1

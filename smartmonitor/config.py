@@ -29,7 +29,6 @@ class UntisConfig:
 class GoogleConfig:
     credentials_path: str
     token_path: str
-    calendar_id: str
     max_items: int
     refresh_interval: int
 
@@ -126,7 +125,6 @@ def load_config(path: str | Path | None = None) -> Config:
                         "credentials_path", "temp/credentials.json"
                     ),
                     token_path=google.get("token_path", "temp/token.json"),
-                    calendar_id=google.get("calendar_id", "primary"),
                     max_items=google.get("max_items", 8),
                     refresh_interval=google.get("refresh_interval", 300),
                 )
