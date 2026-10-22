@@ -72,12 +72,10 @@ class SleepManager(QObject):
             self.reset_timer()
             if self.is_asleep:
                 self.wake_up()
-            else:
-                return
-        if self.main_window.navigation.is_pinned:
-            self.reset_timer()
             return
-        self.go_to_sleep()
+        if not self.main_window.navigation.is_pinned:
+            self.go_to_sleep()
+        self.reset_timer()
 
     def go_to_sleep(self):
         if self.is_asleep:
@@ -117,13 +115,11 @@ class SleepManager(QObject):
             QEvent.Type.MouseMove,
             QEvent.Type.KeyPress,
         ):
+            self.reset_timer()
             if self.is_asleep:
                 self.wake_up()
                 # Absorb the wake-up tap so it doesn't trigger UI actions
                 return True
-
-            self.reset_timer()
-
         return super().eventFilter(watched, event)
 
 
