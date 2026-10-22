@@ -38,6 +38,9 @@
         "screen_timeout": {
           "type": "integer",
           "minimum": 0
+        },
+        "screen_control_port": {
+          "type": "string"
         }
       }
     },

@@ -1,5 +1,6 @@
 import glob
 from pathlib import Path
+import subprocess
 from typing import TYPE_CHECKING
 from PySide6.QtCore import QEvent, QObject, QTimer
 
@@ -18,18 +19,16 @@ class ScreenController:
         return Path(matches[0]) if matches else None
 
     @classmethod
-    def set_screen_power(cls, on: bool):
-        path = cls._find_bl_power_path()
-        if path and path.exists():
-            try:
-                # 0 = screen on, 1 = screen power off / standby
-                path.write_text("0\n" if on else "1\n")
-                return
-            except PermissionError:
-                pass
-
-        # Fallback for Wayland (wlroots / labwc / Wayfire) on Bookworm+
-        # os.system(f"wlr-randr --output DSI-1 {'--on' if on else '--off'}")
+    def set_screen_power(cls, on: bool, port: str):
+        state = "--on" if on else "--off"
+        try:
+            subprocess.run(
+                ["wlr-randr", "--output", port, state],
+                check=True,
+                capture_output=True,
+            )
+        except Exception as e:
+            print(f"Failed to toggle HDMI power via wlr-randr: {e}")
 
 
 class SleepManager(QObject):
@@ -62,7 +61,7 @@ class SleepManager(QObject):
         self.idle_timer.stop()
 
         # 1. Turn off physical backlight
-        ScreenController.set_screen_power(False)
+        ScreenController.set_screen_power(False, self.main_window.config.general.screen_control_port)
 
         # 2. Pause the active tab's polling timers
         current_page = self.main_window.navigation.stack.currentWidget()
@@ -75,7 +74,9 @@ class SleepManager(QObject):
         self.is_asleep = False
 
         # 1. Turn on physical backlight
-        ScreenController.set_screen_power(True)
+        ScreenController.set_screen_power(
+            True, self.main_window.config.general.screen_control_port
+        )
 
         # 2. Resume polling and immediately refresh
         current_page = self.main_window.navigation.stack.currentWidget()
