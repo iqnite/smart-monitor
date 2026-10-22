@@ -42,16 +42,6 @@ class IVBConfig:
 
 
 @dataclass
-class Config:
-    widgets: list[WidgetConfig]
-    general: GeneralConfig
-    web: dict[str, WebConfig]
-    untis: dict[str, UntisConfig]
-    ivb: dict[str, IVBConfig]
-    google: dict[str, GoogleConfig]
-
-
-@dataclass
 class GeneralConfig:
     change_interval: int
 
@@ -67,6 +57,16 @@ class WidgetConfig:
 @dataclass
 class WebConfig:
     url: str
+
+
+@dataclass
+class Config:
+    widgets: list[WidgetConfig]
+    general: GeneralConfig
+    web: dict[str, WebConfig]
+    untis: dict[str, UntisConfig]
+    ivb: dict[str, IVBConfig]
+    google: dict[str, GoogleConfig]
 
 
 def load_config(path: str | Path | None = None) -> Config:
