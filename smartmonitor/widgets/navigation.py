@@ -105,7 +105,9 @@ class NavigationWidget(BaseWidget):
         self.timer.timeout.connect(self.refresh)
         self.timer.start()
 
-    def add_tab(self, text: str, widget: QtWidgets.QWidget, add_button:bool=False) -> "NavigationWidget":
+    def add_tab(
+        self, text: str, widget: QtWidgets.QWidget, add_button: bool = False
+    ) -> "NavigationWidget":
         self.stack.addWidget(widget)
         self._install_filter_recursively(widget)
 
