@@ -46,6 +46,7 @@ class GeneralConfig:
     change_interval: int
     screen_timeout: int
     screen_control_port: str
+    wakeup_times: list[str]
 
 
 @dataclass
@@ -91,7 +92,10 @@ def load_config(path: str | Path | None = None) -> Config:
             general=GeneralConfig(
                 change_interval=data.get("general", {}).get("change_interval", 0),
                 screen_timeout=data.get("general", {}).get("screen_timeout", 60),
-                screen_control_port=data.get("general", {}).get("screen_control_port", "HDMI-A-1"),
+                screen_control_port=data.get("general", {}).get(
+                    "screen_control_port", "HDMI-A-1"
+                ),
+                wakeup_times=data.get("general", {}).get("wakeup_times", []),
             ),
             ivb={
                 ivb_id: IVBConfig(
