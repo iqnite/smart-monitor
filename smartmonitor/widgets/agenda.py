@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import List
 
@@ -26,7 +26,7 @@ class AgendaItem:
     title: str
     dt: datetime
     display_time: str
-    item_type: str
+    badge_text: str
     is_all_day: bool = False
     notes: str = ""
     color: str = ""
@@ -43,7 +43,7 @@ class GoogleCalendarWidget(BaseWidget):
         self.widget_layout = QtWidgets.QVBoxLayout(self)
         self.status_label = QtWidgets.QLabel("Loading calendar & tasks...", self)
         self.widget_layout.addWidget(self.status_label)
-        self.item_widgets: List[AgendaItemWidget] = []
+        self.item_widgets: List[AgendaItemWidget | QtWidgets.QLabel] = []
 
     def on_show(self):
         self.update_agenda()
@@ -52,7 +52,7 @@ class GoogleCalendarWidget(BaseWidget):
     def on_hide(self):
         self.timer.stop()
 
-    def _get_credentials(self) -> Credentials:
+    def _get_credentials(self) -> "Credentials":
         creds = None
         token_file = Path(self.config.token_path)
 
@@ -70,7 +70,7 @@ class GoogleCalendarWidget(BaseWidget):
             token_file.write_text(creds.to_json(), encoding="utf-8")
         if not creds or not creds.valid:
             raise Exception("Failed to obtain valid Google credentials.")
-        return creds
+        return creds  # pyright: ignore[reportReturnType]
 
     def update_agenda(self):
         worker = ApiWorker(self.fetch_agenda)
@@ -112,22 +112,24 @@ class GoogleCalendarWidget(BaseWidget):
                     dt = datetime.fromisoformat(start_data["dateTime"]).astimezone(
                         local_tz
                     )
-                    display_time = dt.strftime("%d.%m. %H:%M")
+                    display_time = dt.strftime("%H:%M")
                     is_all_day = False
                 elif "date" in start_data:
                     dt = datetime.fromisoformat(start_data["date"]).replace(
                         tzinfo=local_tz
                     )
-                    display_time = dt.strftime("%d.%m. (All day)")
+                    display_time = dt.strftime("All day")
                     is_all_day = True
                 else:
+                    continue
+                if dt < datetime.now(local_tz):
                     continue
                 items.append(
                     AgendaItem(
                         title=event.get("summary", "(No title)"),
                         dt=dt,
                         display_time=display_time,
-                        item_type="event",
+                        badge_text=cal.get("summary", "E")[:3].upper(),
                         is_all_day=is_all_day,
                         notes=event.get("location") or cal_summary,
                         color=cal.get("backgroundColor"),
@@ -156,20 +158,20 @@ class GoogleCalendarWidget(BaseWidget):
                     dt = datetime.fromisoformat(
                         due_str.replace("Z", "+00:00")
                     ).astimezone(local_tz)
-                    display_time = f"Due {dt.strftime('%d.%m.')}"
+                    display_time = f"Due {dt.strftime('%H:%M')}"
                 else:
                     # Place tasks without a due date at the end of today
                     dt = datetime.now(local_tz).replace(hour=23, minute=59)
-                    display_time = "Task"
+                    display_time = "To do"
 
                 items.append(
                     AgendaItem(
                         title=task.get("title", "(Untitled Task)"),
                         dt=dt,
                         display_time=display_time,
-                        item_type="task",
+                        badge_text="T",
                         notes=task.get("notes", ""),
-                        color=tasklist.get("backgroundColor", "")
+                        color=tasklist.get("backgroundColor", ""),
                     )
                 )
 
@@ -189,8 +191,21 @@ class GoogleCalendarWidget(BaseWidget):
             return
 
         self.status_label.setVisible(False)
+        last_event_date = None
         for item in items:
             widget = AgendaItemWidget(self, item)
+            if last_event_date is None or item.dt.date() != last_event_date:
+                last_event_date = item.dt.date()
+                if datetime.now().date() == last_event_date:
+                    header_text = "Today"
+                elif datetime.now().date() + timedelta(days=1) == last_event_date:
+                    header_text = "Tomorrow"
+                else:
+                    header_text = item.dt.strftime("%A, %d %B %Y")
+                date_header = QtWidgets.QLabel(header_text, self)
+                date_header.setObjectName("agendaDayHeader")
+                self.item_widgets.append(date_header)
+                self.widget_layout.addWidget(date_header)
             self.item_widgets.append(widget)
             self.widget_layout.addWidget(widget)
 
@@ -204,10 +219,10 @@ class AgendaItemWidget(BaseWidget):
     def __init__(self, parent, item: AgendaItem):
         super().__init__(parent)
         self.item = item
-        self.setProperty("itemType", item.item_type)
+        self.setProperty("itemType", item.badge_text)
         self.widget_layout = QtWidgets.QHBoxLayout(self)
 
-        badge_text = "TASK" if item.item_type == "task" else "EVENT"
+        badge_text = item.badge_text
         self.badge_label = QtWidgets.QLabel(badge_text, self)
         self.badge_label.setObjectName("agendaBadge")
 
@@ -226,7 +241,9 @@ class AgendaItemWidget(BaseWidget):
 
         if item.color:
             raw_color = item.color.lstrip("#")
-            self.setStyleSheet(f"AgendaItemWidget {{ border-left: 4px solid #{raw_color}; }}")
+            self.setStyleSheet(
+                f"AgendaItemWidget {{ border-left: 4px solid #{raw_color}; }}"
+            )
 
         self.widget_layout.addWidget(self.badge_label)
         self.widget_layout.addWidget(self.title_label, stretch=1)

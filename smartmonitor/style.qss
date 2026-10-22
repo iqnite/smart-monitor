@@ -119,3 +119,10 @@ QLabel#agendaTime {
     font-size: 26px;
     font-weight: bold;
 }
+
+QLabel#agendaDayHeader {
+    color: #494949;
+    font-size: 30px;
+    font-weight: bold;
+    padding: 10px 0;
+}
