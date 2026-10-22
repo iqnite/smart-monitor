@@ -23,6 +23,7 @@ class UntisConfig:
     klasse: str
     hidden_subjects: list[str]
     refresh_interval: int
+    end_of_day: str
 
 
 @dataclass
@@ -117,6 +118,7 @@ def load_config(path: str | Path | None = None) -> Config:
                     ),
                     hidden_subjects=untis.get("hidden_subjects", []),
                     klasse=untis.get("klasse", ""),
+                    end_of_day=untis.get("end_of_day", "17:00"),
                     refresh_interval=untis.get("refresh_interval", 60),
                 )
                 for untis_id, untis in data.get("untis", {}).items()

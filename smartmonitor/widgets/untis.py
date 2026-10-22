@@ -85,7 +85,7 @@ class UntisWidget(BaseWidget):
         self.thread_pool.start(worker)
 
     def fetch_timetable(self) -> Timetable:
-        if datetime.now().time() > datetime.strptime("17:00", "%H:%M").time():
+        if datetime.now().time() > datetime.strptime(self.config.end_of_day, "%H:%M").time():
             day = (datetime.now() + timedelta(days=1)).date()
         else:
             day = datetime.now().date()
