@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QObject, QTimer
+from PySide6.QtWidgets import QWidget
 
 from smartmonitor.widgets.base import WidgetEventMixin
 
@@ -16,22 +17,39 @@ if TYPE_CHECKING:
 class ScreenController:
     """Controls physical screen power via Linux sysfs backlight."""
 
+    VCP_BRIGHTNESS = "10"
+    BRIGHT_ACTIVE = "100"
+    BRIGHT_SLEEP = "0"
+
     @staticmethod
     def _find_bl_power_path() -> Path | None:
         matches = glob.glob("/sys/class/backlight/*/bl_power")
         return Path(matches[0]) if matches else None
 
     @classmethod
-    def set_screen_power(cls, on: bool, port: str):
-        state = "--on" if on else "--off"
+    def set_screen_power(cls, on: bool, *_):
+        state = "01" if on else "04"
         try:
             subprocess.run(
-                ["wlr-randr", "--output", port, state],
+                ["ddcutil", "setvcp", "d6", state],
                 check=True,
                 capture_output=True,
             )
         except Exception as e:
-            print(f"Failed to toggle HDMI power via wlr-randr: {e}")
+            print(f"Failed to toggle HDMI power via ddcutil: {e}")
+
+    @classmethod
+    def set_screen_dim(cls, dim: bool):
+        val = cls.BRIGHT_SLEEP if dim else cls.BRIGHT_ACTIVE
+        try:
+            subprocess.run(
+                ["ddcutil", "setvcp", cls.VCP_BRIGHTNESS, val],
+                check=True,
+                capture_output=True,
+                timeout=3,
+            )
+        except Exception as e:
+            print(f"Failed to set brightness via ddcutil: {e}")
 
 
 class SleepManager(QObject):
@@ -53,6 +71,11 @@ class SleepManager(QObject):
                 for time_range in main_window.config.general.wakeup_times
             )
         ]
+
+        self.black_overlay = QWidget(main_window)
+        self.black_overlay.setStyleSheet("background-color: black;")
+        self.black_overlay.setGeometry(main_window.rect())
+        self.black_overlay.hide()
 
         # Inactivity countdown timer
         self.idle_timer = QTimer(self)
@@ -82,27 +105,22 @@ class SleepManager(QObject):
             return
         self.is_asleep = True
 
-        # 1. Turn off physical backlight
-        ScreenController.set_screen_power(
-            False, self.main_window.config.general.screen_control_port
-        )
+        # 1. Drop hardware backlight to lowest possible level
+        ScreenController.set_screen_dim(True)
 
-        # 2. Pause the active tab's polling timers
-        current_page = self.main_window.navigation.stack.currentWidget()
-        if isinstance(current_page, WidgetEventMixin):
-            current_page.on_hide()
+        # 2. Show pitch-black canvas
+        self.black_overlay.setGeometry(self.main_window.rect())
+        self.black_overlay.show()
+        self.black_overlay.raise_()
+
+        # 3. Stop network and worker polling
 
     def wake_up(self):
         if not self.is_asleep:
             return
         self.is_asleep = False
-
-        # 1. Turn on physical backlight
-        ScreenController.set_screen_power(
-            True, self.main_window.config.general.screen_control_port
-        )
-
-        # 2. Resume polling and immediately refresh
+        self.black_overlay.hide()
+        ScreenController.set_screen_dim(False)
         current_page = self.main_window.navigation.stack.currentWidget()
         if isinstance(current_page, WidgetEventMixin):
             current_page.on_show()
