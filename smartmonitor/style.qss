@@ -3,16 +3,16 @@ QLabel#datetimeLabel {
 }
 
 QWidget#navbar {
-    background-color: #1e1f23;
-    border: 1px solid #3f4147;
+    background-color: #ffffff;
+    border: 1px solid #acacac;
     border-radius: 8px;
     padding: 8px;
     min-height: 70px;
 }
 
 QPushButton#navButton {
-    background-color: #2b2d31;
-    border: 1px solid #3f4147;
+    background-color: #ffffff;
+    border: 1px solid #acacac;
     border-radius: 8px;
     padding: 8px;
     font-size: 40px;
@@ -38,31 +38,31 @@ QLabel#timeLabel {
 }
 
 LessonWidget, DepartureWidget {
-    background-color: #2b2d31;
-    border: 1px solid #3f4147;
+    background-color: #ffffff;
+    border: 1px solid #acacac;
     border-radius: 8px;
     padding: 8px;
 }
 
 LessonWidget[status="cancelled"] {
-    background-color: #3b1d1d;
+    background-color: #dcbbbb;
     border: 1px solid #ef4444;
 }
 
 LessonWidget[status="substitute"] {
-    background-color: #3b2f1d;
+    background-color: #f7daaf;
     border: 1px solid #f59e0b;
 }
 
 QLabel#subjectLabel {
-    color: #ffffff;
+    color: #494949;
     font-size: 30px;
     font-weight: bold;
 }
 
 LessonWidget[status="cancelled"] QLabel#subjectLabel {
     text-decoration: line-through;
-    color: #fca5a5;
+    color: #ef4444;
 }
 
 QLabel#timeLabel {
@@ -80,13 +80,13 @@ LessonWidget[status="cancelled"] QLabel#statusLabel {
 }
 
 QLabel#notesLabel {
-    color: #b5bac1;
+    color: #494949;
     font-size: 26px;
     font-style: italic;
 }
 
 AgendaItemWidget {
-    background-color: #2b2d31;
+    background-color: #ffffff;
     border-radius: 6px;
     padding: 6px 10px;
 }
@@ -104,18 +104,18 @@ QLabel#agendaBadge {
     font-weight: bold;
     padding: 2px 5px;
     border-radius: 3px;
-    background-color: #3f4147;
-    color: #ffffff;
+    background-color: #dadada;
+    color: #494949;
 }
 
 QLabel#agendaTitle {
-    color: #ffffff;
+    color: #494949;
     font-size: 26px;
     font-weight: bold;
 }
 
 QLabel#agendaTime {
-    color: #ffffff;
+    color: #494949;
     font-size: 26px;
     font-weight: bold;
 }
