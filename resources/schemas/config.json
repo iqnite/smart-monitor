@@ -34,6 +34,10 @@
         "change_interval": {
           "type": "integer",
           "minimum": 0
+        },
+        "screen_timeout": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

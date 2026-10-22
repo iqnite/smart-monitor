@@ -1,4 +1,5 @@
 from .config import Config, load_config
+from .sleep_manager import SleepManager
 from .texts import Texts
 from .widgets.agenda import GoogleCalendarWidget
 from .widgets.base import (

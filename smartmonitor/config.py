@@ -44,6 +44,7 @@ class IVBConfig:
 @dataclass
 class GeneralConfig:
     change_interval: int
+    screen_timeout: int
 
 
 @dataclass
@@ -87,7 +88,8 @@ def load_config(path: str | Path | None = None) -> Config:
                 for widget in data.get("widgets", [])
             ],
             general=GeneralConfig(
-                change_interval=data.get("general", {}).get("change_interval", 0)
+                change_interval=data.get("general", {}).get("change_interval", 0),
+                screen_timeout=data.get("general", {}).get("screen_timeout", 60),
             ),
             ivb={
                 ivb_id: IVBConfig(
