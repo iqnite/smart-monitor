@@ -104,16 +104,13 @@ class SleepManager(QObject):
         if self.is_asleep:
             return
         self.is_asleep = True
-
-        # 1. Drop hardware backlight to lowest possible level
         ScreenController.set_screen_dim(True)
-
-        # 2. Show pitch-black canvas
         self.black_overlay.setGeometry(self.main_window.rect())
         self.black_overlay.show()
         self.black_overlay.raise_()
-
-        # 3. Stop network and worker polling
+        current_page = self.main_window.navigation.stack.currentWidget()
+        if isinstance(current_page, WidgetEventMixin):
+            current_page.on_hide()
 
     def wake_up(self):
         if not self.is_asleep:
