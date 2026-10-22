@@ -79,6 +79,7 @@ class NavigationWidget(BaseWidget):
         self.last_auto_change_time = datetime.now()
         self.last_user_interaction_time = datetime.now()
         self.time_widget_indices: dict[time, int] = {}
+        self.widget_titles: list[str] = []
         self.is_pinned = False
 
         self.widget_layout = QtWidgets.QVBoxLayout(self)
@@ -88,6 +89,9 @@ class NavigationWidget(BaseWidget):
         self.datetime_label = QtWidgets.QLabel(self.navbar)
         self.datetime_label.setObjectName("datetimeLabel")
         self.navbar.widget_layout.addWidget(self.datetime_label)
+        self.current_widget_label = QtWidgets.QLabel(self.navbar)
+        self.current_widget_label.setObjectName("currentWidgetLabel")
+        self.navbar.widget_layout.addWidget(self.current_widget_label, alignment=QtCore.Qt.AlignmentFlag.AlignRight)
         self.widget_layout.addWidget(self.navbar)
 
         self.stack = AnimatedStackedWidget(self, duration=300)
@@ -109,6 +113,7 @@ class NavigationWidget(BaseWidget):
         self, text: str, widget: QtWidgets.QWidget, add_button: bool = False
     ) -> "NavigationWidget":
         self.stack.addWidget(widget)
+        self.widget_titles.append(text)
         self._install_filter_recursively(widget)
 
         if add_button:
@@ -180,19 +185,29 @@ class NavigationWidget(BaseWidget):
 
     def next_page(self):
         count = self.stack.count()
+        self.update_current_widget_title()
         if count > 1:
             next_idx = (self.stack.currentIndex() + 1) % count
             self.stack.slide_to_index(next_idx, direction="left")
 
+    def update_current_widget_title(self):
+        try:
+            title = self.widget_titles[self.stack.currentIndex()]
+        except IndexError:
+            title = ""
+        self.current_widget_label.setText(title)
+
     def previous_page(self):
         count = self.stack.count()
+        self.update_current_widget_title()
         if count > 1:
             prev_idx = (self.stack.currentIndex() - 1 + count) % count
             self.stack.slide_to_index(prev_idx, direction="right")
 
     @Slot()
     def refresh(self):
-        self.datetime_label.setText(datetime.now().strftime("%H:%M | %d.%m.%Y"))
+        self.datetime_label.setText(datetime.now().strftime("%H:%M | %d.%m."))
+        self.update_current_widget_title()
         if not self.is_pinned:
             for switch_time, index in self.time_widget_indices.items():
                 if (

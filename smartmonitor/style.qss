@@ -1,5 +1,10 @@
 QLabel#datetimeLabel {
     font-size: 50px;
+    font-weight: bold;
+}
+
+QLabel#currentWidgetLabel {
+    font-size: 50px;
 }
 
 QWidget#navbar {
