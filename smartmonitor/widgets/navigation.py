@@ -105,19 +105,20 @@ class NavigationWidget(BaseWidget):
         self.timer.timeout.connect(self.refresh)
         self.timer.start()
 
-    def add_tab(self, text: str, widget: QtWidgets.QWidget) -> "NavigationWidget":
+    def add_tab(self, text: str, widget: QtWidgets.QWidget, add_button:bool=False) -> "NavigationWidget":
         self.stack.addWidget(widget)
         self._install_filter_recursively(widget)
 
-        button = QtWidgets.QPushButton(text)
-        button.setObjectName("navButton")
-        button.clicked.connect(lambda: self.stack.slide_to_widget(widget))
+        if add_button:
+            button = QtWidgets.QPushButton(text)
+            button.setObjectName("navButton")
+            button.clicked.connect(lambda: self.stack.slide_to_widget(widget))
+            self.navbar.widget_layout.addWidget(button)
 
         if isinstance(widget, WidgetEventMixin):
             self.stack.currentChanged.connect(
                 lambda: widget._on_stack_change(self.stack)
             )
-        self.navbar.widget_layout.addWidget(button)
         return self
 
     def generate_widgets(self):
