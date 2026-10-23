@@ -1,9 +1,8 @@
-import glob
 import subprocess
 
 from datetime import datetime, time
-from pathlib import Path
-from typing import TYPE_CHECKING
+from enum import Enum, auto
+from typing import TYPE_CHECKING, List, Tuple
 
 from PySide6.QtCore import QEvent, QObject, QTimer
 
@@ -14,125 +13,160 @@ if TYPE_CHECKING:
     from smartmonitor.main import SmartMonitorWindow
 
 
+class ScreenState(Enum):
+    AWAKE = auto()
+    SCREENSAVER = auto()
+    STANDBY = auto()
+
+
 class ScreenController:
-    """Controls physical screen power via Linux sysfs backlight."""
-
-    VCP_BRIGHTNESS = "10"
-    BRIGHT_ACTIVE = "100"
-    BRIGHT_SLEEP = "0"
-
-    @staticmethod
-    def _find_bl_power_path() -> Path | None:
-        matches = glob.glob("/sys/class/backlight/*/bl_power")
-        return Path(matches[0]) if matches else None
+    """Controls physical screen power via DDC/CI."""
 
     @classmethod
-    def set_screen_power(cls, on: bool, *_):
-        state = "01" if on else "04"
+    def set_screen_power(cls, on: bool):
+        state = "01" if on else "05"
         try:
             subprocess.run(
                 ["ddcutil", "setvcp", "d6", state],
                 check=True,
                 capture_output=True,
+                timeout=4,
             )
         except Exception as e:
             print(f"Failed to toggle HDMI power via ddcutil: {e}")
 
-    @classmethod
-    def set_screen_dim(cls, dim: bool):
-        val = cls.BRIGHT_SLEEP if dim else cls.BRIGHT_ACTIVE
-        try:
-            subprocess.run(
-                ["ddcutil", "setvcp", cls.VCP_BRIGHTNESS, val],
-                check=True,
-                capture_output=True,
-                timeout=3,
-            )
-        except Exception as e:
-            print(f"Failed to set brightness via ddcutil: {e}")
-
 
 class SleepManager(QObject):
-    """Monitors user activity, controls screen power, and pauses widget background polling."""
+    """Manages inactivity timeouts, standby hardware power-down, and scheduled wake windows."""
 
-    def __init__(
-        self, main_window: "SmartMonitorWindow", timeout_ms: int = 300_000
-    ):  # 5 min = 300,000 ms
+    def __init__(self, main_window: "SmartMonitorWindow", timeout_ms: int = 300_000):
         super().__init__(main_window)
         self.main_window = main_window
-        self.is_asleep = False
-        self.wake_ranges = [
+        self.state = ScreenState.AWAKE
+
+        self.wake_ranges: List[Tuple[time, time]] = [
             (
-                datetime.strptime(wakeup_time.strip(), "%H:%M").time(),
-                datetime.strptime(sleep_time.strip(), "%H:%M").time(),
+                datetime.strptime(w.strip(), "%H:%M").time(),
+                datetime.strptime(s.strip(), "%H:%M").time(),
             )
-            for wakeup_time, sleep_time in (
-                time_range.split("-")
-                for time_range in main_window.config.general.wakeup_times
+            for w, s in (
+                tr.split("-") for tr in main_window.config.general.wakeup_times
+            )
+        ]
+        self.standby_ranges: List[Tuple[time, time]] = [
+            (
+                datetime.strptime(s_start.strip(), "%H:%M").time(),
+                datetime.strptime(s_end.strip(), "%H:%M").time(),
+            )
+            for s_start, s_end in (
+                tr.split("-") for tr in main_window.config.general.standby_times
             )
         ]
 
         self.clock_overlay = ClockWidget(main_window)
         self.clock_overlay.hide()
 
-        # Inactivity countdown timer
+        # Inactivity countdown: tracks user interactions while AWAKE
         self.idle_timer = QTimer(self)
         self.idle_timer.setInterval(timeout_ms)
-        self.idle_timer.timeout.connect(self.check_time)
+        self.idle_timer.timeout.connect(self.handle_inactivity)
         self.idle_timer.start()
 
-    def reset_timer(self):
-        if not self.is_asleep:
-            self.idle_timer.start()
+        # Periodic schedule checker: evaluates time boundary transitions every 10s
+        self.schedule_timer = QTimer(self)
+        self.schedule_timer.setInterval(10_000)
+        self.schedule_timer.timeout.connect(self.check_schedule)
+        self.schedule_timer.start()
 
-    def check_time(self):
-        if any(
-            is_time_in_range(start, end, datetime.now().time())
-            for start, end in self.wake_ranges
-        ):
-            self.reset_timer()
-            if self.is_asleep:
-                self.wake_up()
-            return
-        if not self.main_window.navigation.is_pinned:
-            self.go_to_sleep()
-        self.reset_timer()
+    def is_in_wake_range(self, t: time) -> bool:
+        return any(is_time_in_range(s, e, t) for s, e in self.wake_ranges)
 
-    def go_to_sleep(self):
-        if self.is_asleep:
-            return
-        self.is_asleep = True
+    def is_in_standby_range(self, t: time) -> bool:
+        return any(is_time_in_range(s, e, t) for s, e in self.standby_ranges)
+
+    def enter_awake(self):
+        """Wakes up the dashboard to full interactive content."""
+        if self.state == ScreenState.STANDBY:
+            ScreenController.set_screen_power(True)
+
+        self.state = ScreenState.AWAKE
+        self.clock_overlay.hide()
+        self.main_window.navigation.wake_up()
+
+        # Resume background updates
+        current_page = self.main_window.navigation.stack.currentWidget()
+        if isinstance(current_page, WidgetEventMixin):
+            current_page.on_show()
+
+        self.idle_timer.start()
+
+    def enter_screensaver(self):
+        """Shows the clock screensaver and pauses data fetching."""
+        if self.state == ScreenState.STANDBY:
+            ScreenController.set_screen_power(True)
+
+        self.state = ScreenState.SCREENSAVER
+        self.idle_timer.stop()
+
         self.clock_overlay.setGeometry(self.main_window.rect())
         self.clock_overlay.show()
         self.clock_overlay.raise_()
+
         self.main_window.navigation.go_to_sleep()
         current_page = self.main_window.navigation.stack.currentWidget()
         if isinstance(current_page, WidgetEventMixin):
             current_page.on_hide()
 
-    def wake_up(self):
-        if not self.is_asleep:
-            return
-        self.is_asleep = False
+    def enter_standby(self):
+        """Cuts monitor power completely via DDC/CI."""
+        self.state = ScreenState.STANDBY
+        self.idle_timer.stop()
         self.clock_overlay.hide()
-        self.main_window.navigation.wake_up()
+
+        self.main_window.navigation.go_to_sleep()
         current_page = self.main_window.navigation.stack.currentWidget()
         if isinstance(current_page, WidgetEventMixin):
-            current_page.on_show()
+            current_page.on_hide()
+
+        ScreenController.set_screen_power(False)
+
+    def handle_inactivity(self):
+        if self.state != ScreenState.AWAKE or self.main_window.navigation.is_pinned:
+            return
+        now = datetime.now().time()
+        if self.is_in_wake_range(now):
+            self.idle_timer.start()
+            return
+        if self.is_in_standby_range(now):
+            self.enter_standby()
+            return
+        self.enter_screensaver()
+
+    def check_schedule(self):
+        now = datetime.now().time()
+        if self.is_in_wake_range(now):
+            if self.state != ScreenState.AWAKE:
+                self.enter_awake()
+            return
+        if self.state == ScreenState.STANDBY:
+            if not self.is_in_standby_range(now):
+                self.enter_screensaver()
+            return
+        if self.state == ScreenState.SCREENSAVER and self.is_in_standby_range(now):
+            self.enter_standby()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        # Detect any touch or mouse interaction
         if event.type() in (
             QEvent.Type.MouseButtonPress,
             QEvent.Type.TouchBegin,
             QEvent.Type.MouseMove,
             QEvent.Type.KeyPress,
         ):
-            self.reset_timer()
-            if self.is_asleep:
-                self.wake_up()
-                # Absorb the wake-up tap so it doesn't trigger UI actions
+            if self.state != ScreenState.AWAKE:
+                self.enter_awake()
+                # Absorb the wake-up tap so it doesn't click underlying UI controls
                 return True
+            self.idle_timer.start()
         return super().eventFilter(watched, event)
 
 
