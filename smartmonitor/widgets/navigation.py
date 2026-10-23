@@ -108,6 +108,7 @@ class NavigationWidget(BaseWidget):
         self.timer = QTimer(self, interval=5000)
         self.timer.timeout.connect(self.refresh)
         self.timer.start()
+        self.refresh()
 
     def add_tab(
         self, text: str, widget: QtWidgets.QWidget, add_button: bool = False
