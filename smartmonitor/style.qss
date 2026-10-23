@@ -23,6 +23,23 @@ QPushButton#navButton {
     font-size: 40px;
 }
 
+ClockWidget {
+    background-color: #18181B;
+    color: #D1D5DB;
+}
+
+QLabel#fullscreenTimeLabel {
+    color: #D1D5DB;
+    font-size: 200px;
+    font-weight: bold;
+}
+
+QLabel#fullscreenDateLabel {
+    color: #D1D5DB;
+    font-size: 100px;
+    font-weight: bold;
+}
+
 QLabel#routeLabel {
     font-size: 40px;
     font-weight: bold;

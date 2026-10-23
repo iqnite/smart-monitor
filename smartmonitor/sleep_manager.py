@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QObject, QTimer
-from PySide6.QtWidgets import QWidget
 
 from smartmonitor.widgets.base import WidgetEventMixin
+from smartmonitor.widgets.clock import ClockWidget
 
 if TYPE_CHECKING:
     from smartmonitor.main import SmartMonitorWindow
@@ -72,10 +72,8 @@ class SleepManager(QObject):
             )
         ]
 
-        self.black_overlay = QWidget(main_window)
-        self.black_overlay.setStyleSheet("background-color: black;")
-        self.black_overlay.setGeometry(main_window.rect())
-        self.black_overlay.hide()
+        self.clock_overlay = ClockWidget(main_window)
+        self.clock_overlay.hide()
 
         # Inactivity countdown timer
         self.idle_timer = QTimer(self)
@@ -104,10 +102,9 @@ class SleepManager(QObject):
         if self.is_asleep:
             return
         self.is_asleep = True
-        ScreenController.set_screen_dim(True)
-        self.black_overlay.setGeometry(self.main_window.rect())
-        self.black_overlay.show()
-        self.black_overlay.raise_()
+        self.clock_overlay.setGeometry(self.main_window.rect())
+        self.clock_overlay.show()
+        self.clock_overlay.raise_()
         current_page = self.main_window.navigation.stack.currentWidget()
         if isinstance(current_page, WidgetEventMixin):
             current_page.on_hide()
@@ -116,8 +113,7 @@ class SleepManager(QObject):
         if not self.is_asleep:
             return
         self.is_asleep = False
-        self.black_overlay.hide()
-        ScreenController.set_screen_dim(False)
+        self.clock_overlay.hide()
         current_page = self.main_window.navigation.stack.currentWidget()
         if isinstance(current_page, WidgetEventMixin):
             current_page.on_show()
