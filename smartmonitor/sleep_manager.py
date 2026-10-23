@@ -105,6 +105,7 @@ class SleepManager(QObject):
         self.clock_overlay.setGeometry(self.main_window.rect())
         self.clock_overlay.show()
         self.clock_overlay.raise_()
+        self.main_window.navigation.go_to_sleep()
         current_page = self.main_window.navigation.stack.currentWidget()
         if isinstance(current_page, WidgetEventMixin):
             current_page.on_hide()
@@ -114,6 +115,7 @@ class SleepManager(QObject):
             return
         self.is_asleep = False
         self.clock_overlay.hide()
+        self.main_window.navigation.wake_up()
         current_page = self.main_window.navigation.stack.currentWidget()
         if isinstance(current_page, WidgetEventMixin):
             current_page.on_show()

@@ -229,3 +229,12 @@ class NavigationWidget(BaseWidget):
                         self.next_page()
                         self.last_auto_change_time = datetime.now()
         self.last_refresh_time = datetime.now()
+
+    @Slot()
+    def go_to_sleep(self):
+        self.timer.stop()
+
+    @Slot()
+    def wake_up(self):
+        self.timer.start()
+        self.refresh()
