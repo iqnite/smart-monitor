@@ -66,7 +66,7 @@ class GoogleCalendarWidget(BaseWidget):
                 flow = InstalledAppFlow.from_client_secrets_file(
                     self.config.credentials_path, SCOPES
                 )
-                creds = flow.run_local_server(port=0)
+                creds = flow.run_local_server(port=0, prompt="consent")
             token_file.write_text(creds.to_json(), encoding="utf-8")
         if not creds or not creds.valid:
             raise Exception("Failed to obtain valid Google credentials.")
@@ -211,6 +211,12 @@ class GoogleCalendarWidget(BaseWidget):
 
     @Slot(str)
     def handle_error(self, error_message: str):
+        try:
+            token_file = Path(self.config.token_path)
+            if token_file.exists():
+                token_file.unlink()
+        except Exception:
+            pass
         self.status_label.setVisible(True)
         self.status_label.setText(f"Google API Error: {error_message}")
 
