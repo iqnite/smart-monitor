@@ -17,5 +17,5 @@ chmod +x ~/.config/autostart/smartmonitor.desktop
 echo "Preparing configuration files..."
 mkdir -p ~/.config/smartmonitor
 touch .env
-echo "CONFIG_PATH=$(pwd)/.config/smartmonitor/config.json" > .env
+echo "CONFIG_PATH=~/.config/smartmonitor/config.json" > .env
 echo "Setup complete! Finish by configuring the application at ~/.config/smartmonitor/config.json"
