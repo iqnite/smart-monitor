@@ -126,10 +126,19 @@ class UntisWidget(BaseWidget):
             self.status_label.setText("No timetable available.")
             return
         self.status_label.setVisible(False)
+        prev_lesson = None
         for lesson in visible_lessons:
+            if (
+                prev_lesson
+                and prev_lesson.subject == lesson.subject
+                and prev_lesson.start == lesson.start
+                and prev_lesson.end == lesson.end
+            ):
+                continue
             lesson_widget = LessonWidget(self, lesson)
             self.lesson_widgets.append(lesson_widget)
             self.widget_layout.addWidget(lesson_widget)
+            prev_lesson = lesson
 
     @Slot(str)
     def handle_error(self, error_message: str):
