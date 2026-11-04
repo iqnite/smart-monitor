@@ -67,6 +67,7 @@ class UntisWidget(BaseWidget):
         self.status_label = QtWidgets.QLabel(
             self.main_window.texts("loading_timetable"), self
         )
+        self.status_label.setWordWrap(True)
         self.label = self.status_label
         self.widget_layout.addWidget(self.status_label)
         self.lesson_widgets: List[LessonWidget] = []

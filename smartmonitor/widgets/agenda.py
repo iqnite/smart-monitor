@@ -40,6 +40,7 @@ class GoogleCalendarWidget(BaseWidget):
 
         self.widget_layout = QtWidgets.QVBoxLayout(self)
         self.status_label = QtWidgets.QLabel("Loading calendar & tasks...", self)
+        self.status_label.setWordWrap(True)
         self.widget_layout.addWidget(self.status_label)
         self.item_widgets: List[AgendaItemWidget | QtWidgets.QLabel] = []
 

@@ -26,6 +26,7 @@ class IVBWidget(BaseWidget):
 
         self.widget_layout = QtWidgets.QVBoxLayout(self)
         self.status_label = QtWidgets.QLabel("Loading departures...", self)
+        self.status_label.setWordWrap(True)
         self.widget_layout.addWidget(self.status_label)
         self.row_widgets: List[QtWidgets.QWidget] = []
 
