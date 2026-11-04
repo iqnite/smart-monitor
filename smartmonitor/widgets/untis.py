@@ -4,12 +4,11 @@ from typing import List, Tuple
 
 import webuntis
 from PySide6 import QtWidgets
-from PySide6.QtCore import Qt, QThreadPool, QTimer, Slot
+from PySide6.QtCore import Qt, QTimer, Slot
 from webuntis.objects import PeriodList
 
 from smartmonitor.config import UntisConfig
 from smartmonitor.widgets.base import BaseWidget
-from smartmonitor.worker import ApiWorker
 
 
 @dataclass
@@ -62,12 +61,14 @@ class UntisWidget(BaseWidget):
         super().__init__(parent)
         self.config = config
         self.main_window = main_window
-        self.thread_pool = QThreadPool.globalInstance()
         self.timer = QTimer(self, interval=config.refresh_interval * 1000)
         self.timer.timeout.connect(self.update_timetable)
         self.widget_layout = QtWidgets.QVBoxLayout(self)
-        self.label = QtWidgets.QLabel("", self)
-        self.widget_layout.addWidget(self.label)
+        self.status_label = QtWidgets.QLabel(
+            self.main_window.texts("loading_timetable"), self
+        )
+        self.label = self.status_label
+        self.widget_layout.addWidget(self.status_label)
         self.lesson_widgets: List[LessonWidget] = []
 
     def on_show(self):
@@ -76,16 +77,21 @@ class UntisWidget(BaseWidget):
 
     def on_hide(self):
         self.timer.stop()
+        self.cancel_worker()
 
     def update_timetable(self):
-        self.label.setText(self.main_window.texts("loading_timetable"))
-        worker = ApiWorker(self.fetch_timetable)
-        worker.signals.finished.connect(self.update_display)
-        worker.signals.error.connect(self.handle_error)
-        self.thread_pool.start(worker)
+        self.status_label.setText(self.main_window.texts("loading_timetable"))
+        self.start_worker(
+            self.fetch_timetable,
+            self.update_display,
+            self.handle_error,
+        )
 
     def fetch_timetable(self) -> Timetable:
-        if datetime.now().time() > datetime.strptime(self.config.end_of_day, "%H:%M").time():
+        if (
+            datetime.now().time()
+            > datetime.strptime(self.config.end_of_day, "%H:%M").time()
+        ):
             day = (datetime.now() + timedelta(days=1)).date()
         else:
             day = datetime.now().date()
@@ -106,21 +112,28 @@ class UntisWidget(BaseWidget):
             old_widget.deleteLater()
         self.lesson_widgets.clear()
         if not timetable or not timetable.lessons:
-            self.label.setVisible(True)
-            self.label.setText("No timetable available.")
+            self.status_label.setVisible(True)
+            self.status_label.setText("No timetable available.")
             return
-        self.label.setVisible(False)
-        for lesson in timetable.lessons:
-            if lesson.subject in self.config.hidden_subjects:
-                continue
+        visible_lessons = [
+            lesson
+            for lesson in timetable.lessons
+            if lesson.subject not in self.config.hidden_subjects
+        ]
+        if not visible_lessons:
+            self.status_label.setVisible(True)
+            self.status_label.setText("No timetable available.")
+            return
+        self.status_label.setVisible(False)
+        for lesson in visible_lessons:
             lesson_widget = LessonWidget(self, lesson)
             self.lesson_widgets.append(lesson_widget)
             self.widget_layout.addWidget(lesson_widget)
 
     @Slot(str)
     def handle_error(self, error_message: str):
-        self.label.setText(f"Error fetching timetable: {error_message}")
-        self.label.setVisible(True)
+        self.status_label.setText(f"Error fetching timetable: {error_message}")
+        self.status_label.setVisible(True)
 
 
 class LessonWidget(BaseWidget):

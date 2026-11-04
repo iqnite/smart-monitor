@@ -3,11 +3,10 @@ from typing import List
 
 import requests
 from PySide6 import QtWidgets
-from PySide6.QtCore import QThreadPool, QTimer, Slot
+from PySide6.QtCore import QTimer, Slot
 
 from smartmonitor.config import IVBConfig
 from smartmonitor.widgets.base import BaseWidget
-from smartmonitor.worker import ApiWorker
 
 
 @dataclass
@@ -22,7 +21,6 @@ class IVBWidget(BaseWidget):
     def __init__(self, parent, config: IVBConfig):
         super().__init__(parent)
         self.config = config
-        self.thread_pool = QThreadPool.globalInstance()
         self.timer = QTimer(self, interval=config.refresh_interval * 1000)
         self.timer.timeout.connect(self.update_departures)
 
@@ -37,12 +35,14 @@ class IVBWidget(BaseWidget):
 
     def on_hide(self):
         self.timer.stop()
+        self.cancel_worker()
 
     def update_departures(self):
-        worker = ApiWorker(self.fetch_departures)
-        worker.signals.finished.connect(self.update_display)
-        worker.signals.error.connect(self.handle_error)
-        self.thread_pool.start(worker)
+        self.start_worker(
+            self.fetch_departures,
+            self.update_display,
+            self.handle_error,
+        )
 
     def fetch_departures(self) -> List[Departure]:
         response = requests.get(
@@ -51,22 +51,26 @@ class IVBWidget(BaseWidget):
         response.raise_for_status()
 
         departures: List[Departure] = []
-        for item in response.json():
-            info = item.get("smartinfo")
-            if not info:
-                continue
-            departures.append(
-                Departure(
-                    route=info.get("route", ""),
-                    direction=info.get("direction", ""),
-                    time=(
-                        "sofort"
-                        if info.get("time") == "0 min"
-                        else info.get("time", "")
-                    ),
-                    platform=info.get("plabel", ""),
+        data = response.json()
+        if isinstance(data, list):
+            for item in data:
+                if not isinstance(item, dict):
+                    continue
+                info = item.get("smartinfo")
+                if not info or not isinstance(info, dict):
+                    continue
+                departures.append(
+                    Departure(
+                        route=info.get("route", ""),
+                        direction=info.get("direction", ""),
+                        time=(
+                            "sofort"
+                            if info.get("time") == "0 min"
+                            else info.get("time", "")
+                        ),
+                        platform=info.get("plabel", ""),
+                    )
                 )
-            )
         return departures
 
     @Slot(list)

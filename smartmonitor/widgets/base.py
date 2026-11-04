@@ -1,6 +1,8 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QLayout, QScrollArea, QStackedWidget, QWidget
 
+from smartmonitor.worker import AsyncWorkerMixin
+
 
 class WidgetLayoutMixin:
     @property
@@ -28,10 +30,13 @@ class WidgetEventMixin:
             self.on_hide()
 
 
-class BaseWidget(QWidget, WidgetEventMixin, WidgetLayoutMixin):
+class BaseWidget(QWidget, WidgetEventMixin, WidgetLayoutMixin, AsyncWorkerMixin):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+
+    def on_hide(self) -> None:
+        self.cancel_worker()
 
 
 class ScrollAreaWidget(QScrollArea, WidgetEventMixin, WidgetLayoutMixin):
@@ -53,9 +58,11 @@ class ScrollAreaWidget(QScrollArea, WidgetEventMixin, WidgetLayoutMixin):
         self.setWidget(widget)
 
     def on_show(self) -> None:
-        if isinstance(self.scroll_widget, WidgetEventMixin):
-            self.scroll_widget.on_show()
+        widget = self.widget()
+        if isinstance(widget, WidgetEventMixin):
+            widget.on_show()
 
     def on_hide(self) -> None:
-        if isinstance(self.scroll_widget, WidgetEventMixin):
-            self.scroll_widget.on_hide()
+        widget = self.widget()
+        if isinstance(widget, WidgetEventMixin):
+            widget.on_hide()

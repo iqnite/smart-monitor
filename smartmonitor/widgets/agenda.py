@@ -9,11 +9,10 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from PySide6 import QtWidgets
-from PySide6.QtCore import Qt, QThreadPool, QTimer, Slot
+from PySide6.QtCore import Qt, QTimer, Slot
 
 from smartmonitor.config import GoogleConfig
 from smartmonitor.widgets.base import BaseWidget
-from smartmonitor.worker import ApiWorker
 
 SCOPES = [
     "https://www.googleapis.com/auth/calendar.readonly",
@@ -36,7 +35,6 @@ class GoogleCalendarWidget(BaseWidget):
     def __init__(self, parent, config: GoogleConfig):
         super().__init__(parent)
         self.config = config
-        self.thread_pool = QThreadPool.globalInstance()
         self.timer = QTimer(self, interval=config.refresh_interval * 1000)
         self.timer.timeout.connect(self.update_agenda)
 
@@ -51,6 +49,7 @@ class GoogleCalendarWidget(BaseWidget):
 
     def on_hide(self):
         self.timer.stop()
+        self.cancel_worker()
 
     def _get_credentials(self) -> "Credentials":
         creds = None
@@ -61,24 +60,30 @@ class GoogleCalendarWidget(BaseWidget):
 
         if not creds or not creds.valid:
             if creds and creds.expired and creds.refresh_token:
-                creds.refresh(Request())
+                try:
+                    creds.refresh(Request())
+                except Exception:
+                    token_file.unlink(missing_ok=True)
+                    flow = InstalledAppFlow.from_client_secrets_file(
+                        self.config.credentials_path, SCOPES
+                    )
+                    creds = flow.run_local_server(port=0, access_type="offline", prompt="consent")
             else:
                 flow = InstalledAppFlow.from_client_secrets_file(
                     self.config.credentials_path, SCOPES
                 )
-                creds = flow.run_local_server(
-                    port=0, access_type="offline", prompt="consent"
-                )
+                creds = flow.run_local_server(port=0, access_type="offline", prompt="consent")
             token_file.write_text(creds.to_json(), encoding="utf-8")
         if not creds or not creds.valid:
             raise Exception("Failed to obtain valid Google credentials.")
         return creds  # pyright: ignore[reportReturnType]
 
     def update_agenda(self):
-        worker = ApiWorker(self.fetch_agenda)
-        worker.signals.finished.connect(self.update_display)
-        worker.signals.error.connect(self.handle_error)
-        self.thread_pool.start(worker)
+        self.start_worker(
+            self.fetch_agenda,
+            self.update_display,
+            self.handle_error,
+        )
 
     def fetch_agenda(self) -> List[AgendaItem]:
         creds = self._get_credentials()
@@ -138,44 +143,47 @@ class GoogleCalendarWidget(BaseWidget):
                     )
                 )
 
-        tasks_service = build("tasks", "v1", credentials=creds, cache_discovery=False)
-        tasklists = tasks_service.tasklists().list(maxResults=10).execute()
+        try:
+            tasks_service = build("tasks", "v1", credentials=creds, cache_discovery=False)
+            tasklists = tasks_service.tasklists().list(maxResults=10).execute()
 
-        for tasklist in tasklists.get("items", []):
-            try:
-                tasks_result = (
-                    tasks_service.tasks()
-                    .list(
-                        tasklist=tasklist["id"],
-                        showCompleted=False,
-                        maxResults=self.config.max_items,
+            for tasklist in tasklists.get("items", []):
+                try:
+                    tasks_result = (
+                        tasks_service.tasks()
+                        .list(
+                            tasklist=tasklist["id"],
+                            showCompleted=False,
+                            maxResults=self.config.max_items,
+                        )
+                        .execute()
                     )
-                    .execute()
-                )
-            except Exception:
-                continue
-            for task in tasks_result.get("items", []):
-                due_str = task.get("due")
-                if due_str:
-                    dt = datetime.fromisoformat(
-                        due_str.replace("Z", "+00:00")
-                    ).astimezone(local_tz)
-                    display_time = f"Due {dt.strftime('%H:%M')}"
-                else:
-                    # Place tasks without a due date at the end of today
-                    dt = datetime.now(local_tz).replace(hour=23, minute=59)
-                    display_time = "To do"
+                except Exception:
+                    continue
+                for task in tasks_result.get("items", []):
+                    due_str = task.get("due")
+                    if due_str:
+                        dt = datetime.fromisoformat(
+                            due_str.replace("Z", "+00:00")
+                        ).astimezone(local_tz)
+                        display_time = f"Due {dt.strftime('%H:%M')}"
+                    else:
+                        # Place tasks without a due date at the end of today
+                        dt = datetime.now(local_tz).replace(hour=23, minute=59)
+                        display_time = "To do"
 
-                items.append(
-                    AgendaItem(
-                        title=task.get("title", "(Untitled Task)"),
-                        dt=dt,
-                        display_time=display_time,
-                        badge_text="T",
-                        notes=task.get("notes", ""),
-                        color=tasklist.get("backgroundColor", ""),
+                    items.append(
+                        AgendaItem(
+                            title=task.get("title", "(Untitled Task)"),
+                            dt=dt,
+                            display_time=display_time,
+                            badge_text="T",
+                            notes=task.get("notes", ""),
+                            color=tasklist.get("backgroundColor", ""),
+                        )
                     )
-                )
+        except Exception:
+            pass
 
         items.sort(key=lambda x: x.dt)
         return items[: self.config.max_items]
@@ -213,12 +221,6 @@ class GoogleCalendarWidget(BaseWidget):
 
     @Slot(str)
     def handle_error(self, error_message: str):
-        try:
-            token_file = Path(self.config.token_path)
-            if token_file.exists():
-                token_file.unlink()
-        except Exception:
-            pass
         self.status_label.setVisible(True)
         self.status_label.setText(f"Google API Error: {error_message}")
 
