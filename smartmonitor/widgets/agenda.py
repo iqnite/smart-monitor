@@ -66,7 +66,9 @@ class GoogleCalendarWidget(BaseWidget):
                 flow = InstalledAppFlow.from_client_secrets_file(
                     self.config.credentials_path, SCOPES
                 )
-                creds = flow.run_local_server(port=0, prompt="consent")
+                creds = flow.run_local_server(
+                    port=0, access_type="offline", prompt="consent"
+                )
             token_file.write_text(creds.to_json(), encoding="utf-8")
         if not creds or not creds.valid:
             raise Exception("Failed to obtain valid Google credentials.")
