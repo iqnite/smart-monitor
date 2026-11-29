@@ -9,10 +9,11 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from PySide6 import QtWidgets
-from PySide6.QtCore import Qt, QTimer, Slot
+from PySide6.QtCore import QTimer, Slot
 
 from smartmonitor.config import GoogleConfig
 from smartmonitor.widgets.base import BaseWidget
+from smartmonitor.widgets.list_item import ListItemWidget
 
 SCOPES = [
     "https://www.googleapis.com/auth/calendar.readonly",
@@ -24,7 +25,7 @@ SCOPES = [
 class AgendaItem:
     title: str
     dt: datetime
-    display_time: str
+    start_time: str
     badge_text: str
     is_all_day: bool = False
     notes: str = ""
@@ -42,7 +43,7 @@ class GoogleCalendarWidget(BaseWidget):
         self.status_label = QtWidgets.QLabel("Loading calendar & tasks...", self)
         self.status_label.setWordWrap(True)
         self.widget_layout.addWidget(self.status_label)
-        self.item_widgets: List[AgendaItemWidget | QtWidgets.QLabel] = []
+        self.item_widgets: List[ListItemWidget | QtWidgets.QLabel] = []
 
     def on_show(self):
         self.update_agenda()
@@ -68,12 +69,16 @@ class GoogleCalendarWidget(BaseWidget):
                     flow = InstalledAppFlow.from_client_secrets_file(
                         self.config.credentials_path, SCOPES
                     )
-                    creds = flow.run_local_server(port=0, access_type="offline", prompt="consent")
+                    creds = flow.run_local_server(
+                        port=0, access_type="offline", prompt="consent"
+                    )
             else:
                 flow = InstalledAppFlow.from_client_secrets_file(
                     self.config.credentials_path, SCOPES
                 )
-                creds = flow.run_local_server(port=0, access_type="offline", prompt="consent")
+                creds = flow.run_local_server(
+                    port=0, access_type="offline", prompt="consent"
+                )
             token_file.write_text(creds.to_json(), encoding="utf-8")
         if not creds or not creds.valid:
             raise Exception("Failed to obtain valid Google credentials.")
@@ -136,7 +141,7 @@ class GoogleCalendarWidget(BaseWidget):
                     AgendaItem(
                         title=event.get("summary", "(No title)"),
                         dt=dt,
-                        display_time=display_time,
+                        start_time=display_time,
                         badge_text=cal.get("summary", "E")[:3].upper(),
                         is_all_day=is_all_day,
                         notes=event.get("location") or cal_summary,
@@ -145,7 +150,9 @@ class GoogleCalendarWidget(BaseWidget):
                 )
 
         try:
-            tasks_service = build("tasks", "v1", credentials=creds, cache_discovery=False)
+            tasks_service = build(
+                "tasks", "v1", credentials=creds, cache_discovery=False
+            )
             tasklists = tasks_service.tasklists().list(maxResults=10).execute()
 
             for tasklist in tasklists.get("items", []):
@@ -177,7 +184,7 @@ class GoogleCalendarWidget(BaseWidget):
                         AgendaItem(
                             title=task.get("title", "(Untitled Task)"),
                             dt=dt,
-                            display_time=display_time,
+                            start_time=display_time,
                             badge_text="T",
                             notes=task.get("notes", ""),
                             color=tasklist.get("backgroundColor", ""),
@@ -204,7 +211,14 @@ class GoogleCalendarWidget(BaseWidget):
         self.status_label.setVisible(False)
         last_event_date = None
         for item in items:
-            widget = AgendaItemWidget(self, item)
+            widget = ListItemWidget(
+                self,
+                item.title,
+                item.start_time,
+                title_item_index=0,
+                badge_text=item.badge_text,
+                color=item.color,
+            )
             if last_event_date is None or item.dt.date() != last_event_date:
                 last_event_date = item.dt.date()
                 if datetime.now().date() == last_event_date:
@@ -224,56 +238,3 @@ class GoogleCalendarWidget(BaseWidget):
     def handle_error(self, error_message: str):
         self.status_label.setVisible(True)
         self.status_label.setText(f"Google API Error: {error_message}")
-
-
-class AgendaItemWidget(BaseWidget):
-    def __init__(self, parent, item: AgendaItem):
-        super().__init__(parent)
-        self.item = item
-        self.setProperty("itemType", item.badge_text)
-        self.widget_layout = QtWidgets.QHBoxLayout(self)
-
-        badge_text = item.badge_text
-        self.badge_label = QtWidgets.QLabel(badge_text, self)
-        self.badge_label.setObjectName("agendaBadge")
-
-        self.title_label = QtWidgets.QLabel(item.title, self)
-        self.title_label.setObjectName("agendaTitle")
-        self.title_label.setSizePolicy(
-            QtWidgets.QSizePolicy.Policy.Ignored,
-            QtWidgets.QSizePolicy.Policy.Preferred,
-        )
-
-        self.time_label = QtWidgets.QLabel(item.display_time, self)
-        self.time_label.setObjectName("agendaTime")
-        self.time_label.setAlignment(
-            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-        )
-
-        if item.color:
-            raw_color = item.color.lstrip("#")
-            self.setStyleSheet(
-                f"AgendaItemWidget {{ border-left: 4px solid #{raw_color}; }}"
-            )
-
-        self.widget_layout.addWidget(self.badge_label)
-        self.widget_layout.addWidget(self.title_label, stretch=1)
-        self.widget_layout.addWidget(self.time_label)
-        self._update_elided_title()
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        self._update_elided_title()
-
-    def _update_elided_title(self):
-        available_width = self.title_label.width()
-        if available_width <= 0:
-            self.title_label.setText(self.item.title)
-            return
-        self.title_label.setText(
-            self.title_label.fontMetrics().elidedText(
-                self.item.title,
-                Qt.TextElideMode.ElideRight,
-                available_width,
-            )
-        )

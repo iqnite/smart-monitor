@@ -9,6 +9,7 @@ from webuntis.objects import PeriodList
 
 from smartmonitor.config import UntisConfig
 from smartmonitor.widgets.base import BaseWidget
+from smartmonitor.widgets.list_item import ListItemWidget
 
 
 @dataclass
@@ -29,7 +30,7 @@ class Timetable:
         for _, row in self.data:
             for lesson_date, periods in row:
                 for period in periods:
-                    subject_str = ", ".join(sub.name for sub in period.subjects)
+                    subject_str = ", ".join(sub.long_name for sub in period.subjects)
                     notes_parts = [
                         getattr(period, "lstext", "") or period._data.get("lstext", ""),
                         getattr(period, "substText", "")
@@ -70,7 +71,7 @@ class UntisWidget(BaseWidget):
         self.status_label.setWordWrap(True)
         self.label = self.status_label
         self.widget_layout.addWidget(self.status_label)
-        self.lesson_widgets: List[LessonWidget] = []
+        self.lesson_widgets: List[ListItemWidget] = []
 
     def on_show(self):
         self.update_timetable()
@@ -135,7 +136,22 @@ class UntisWidget(BaseWidget):
                 and prev_lesson.end == lesson.end
             ):
                 continue
-            lesson_widget = LessonWidget(self, lesson)
+            lesson_widget = ListItemWidget(
+                self,
+                lesson.subject,
+                lesson.start.strftime("%H:%M") + " - " + lesson.end.strftime("%H:%M"),
+                title_item_index=0,
+                badge_text=(
+                    "X"
+                    if lesson.is_cancelled
+                    else "/" if lesson.is_substitute else None
+                ),
+                color=(
+                    "#ef4444"
+                    if lesson.is_cancelled
+                    else "#facc15" if lesson.is_substitute else None
+                ),
+            )
             self.lesson_widgets.append(lesson_widget)
             self.widget_layout.addWidget(lesson_widget)
             prev_lesson = lesson
@@ -144,59 +160,3 @@ class UntisWidget(BaseWidget):
     def handle_error(self, error_message: str):
         self.status_label.setText(f"Error fetching timetable: {error_message}")
         self.status_label.setVisible(True)
-
-
-class LessonWidget(BaseWidget):
-    def __init__(self, parent, lesson: Lesson):
-        super().__init__(parent)
-        self.lesson = lesson
-        status_state = (
-            "cancelled"
-            if lesson.is_cancelled
-            else "substitute" if lesson.is_substitute else "regular"
-        )
-        self.setProperty("status", status_state)
-        self.widget_layout = QtWidgets.QHBoxLayout(self)
-        self.time_label = QtWidgets.QLabel(
-            lesson.start.strftime("%H:%M") + " - " + lesson.end.strftime("%H:%M"), self
-        )
-        self.time_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        status_text = (
-            "X" if lesson.is_cancelled else "/" if lesson.is_substitute else ""
-        )
-        self.status_label = QtWidgets.QLabel(status_text, self)
-        self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.subject_label = QtWidgets.QLabel(lesson.subject, self)
-        self.subject_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.notes_label = QtWidgets.QLabel(self)
-        self.notes_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.notes_label.setSizePolicy(
-            QtWidgets.QSizePolicy.Policy.Ignored,
-            QtWidgets.QSizePolicy.Policy.Preferred,
-        )
-        self.widget_layout.addWidget(self.time_label)
-        self.widget_layout.addWidget(self.subject_label)
-        self.widget_layout.addWidget(self.status_label)
-        self.widget_layout.addWidget(self.notes_label)
-        self._update_elided_notes()
-        self.time_label.setObjectName("timeLabel")
-        self.subject_label.setObjectName("subjectLabel")
-        self.status_label.setObjectName("statusLabel")
-        self.notes_label.setObjectName("notesLabel")
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        self._update_elided_notes()
-
-    def _update_elided_notes(self):
-        if not self.lesson.notes:
-            self.notes_label.setText("")
-            return
-        metrics = self.notes_label.fontMetrics()
-        available_width = max(self.notes_label.width(), 100)
-        elided = metrics.elidedText(
-            self.lesson.notes,
-            Qt.TextElideMode.ElideRight,
-            available_width,
-        )
-        self.notes_label.setText(elided)

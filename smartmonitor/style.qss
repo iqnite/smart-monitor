@@ -40,103 +40,28 @@ QLabel#fullscreenDateLabel {
     font-weight: bold;
 }
 
-QLabel#routeLabel {
-    font-size: 40px;
-    font-weight: bold;
-}
-
-QLabel#directionLabel {
-    font-size: 30px;
-    font-weight: bold;
-}
-
-QLabel#platformLabel {
-    font-size: 20px;
-}
-
-QLabel#timeLabel {
-    font-size: 30px;
-    font-weight: bold;
-}
-
-LessonWidget, DepartureWidget {
-    background-color: #ffffff;
-    border: 1px solid #acacac;
-    border-radius: 8px;
-    padding: 8px;
-}
-
-LessonWidget[status="cancelled"] {
-    background-color: #dcbbbb;
-    border: 1px solid #ef4444;
-}
-
-LessonWidget[status="substitute"] {
-    background-color: #f7daaf;
-    border: 1px solid #f59e0b;
-}
-
-QLabel#subjectLabel {
+QLabel#listItemText {
     color: #494949;
     font-size: 30px;
     font-weight: bold;
 }
 
-LessonWidget[status="cancelled"] QLabel#subjectLabel {
-    text-decoration: line-through;
-    color: #ef4444;
-}
-
-QLabel#timeLabel {
-    font-size: 26px;
-}
-
-QLabel#statusLabel {
-    color: #f59e0b;
-    font-size: 30px;
-    font-weight: bold;
-}
-
-LessonWidget[status="cancelled"] QLabel#statusLabel {
-    color: #ef4444;
-}
-
-QLabel#notesLabel {
-    color: #494949;
-    font-size: 26px;
-    font-style: italic;
-}
-
-AgendaItemWidget {
+ListItemWidget {
     background-color: #ffffff;
     border-radius: 6px;
     padding: 6px 10px;
 }
 
-AgendaItemWidget[itemType="event"] {
-    border-left: 4px solid #3b82f6;
-}
-
-AgendaItemWidget[itemType="task"] {
-    border-left: 4px solid #10b981;
-}
-
-QLabel#agendaBadge {
-    font-size: 10px;
+QLabel#listItemBadge {
+    font-size: 30px;
     font-weight: bold;
     padding: 2px 5px;
-    border-radius: 3px;
+    border-radius: 10px;
     background-color: #dadada;
     color: #494949;
 }
 
-QLabel#agendaTitle {
-    color: #494949;
-    font-size: 26px;
-    font-weight: bold;
-}
-
-QLabel#agendaTime {
+QLabel#listItemTitle {
     color: #494949;
     font-size: 26px;
     font-weight: bold;

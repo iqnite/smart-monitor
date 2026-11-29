@@ -7,6 +7,7 @@ from PySide6.QtCore import QTimer, Slot
 
 from smartmonitor.config import IVBConfig
 from smartmonitor.widgets.base import BaseWidget
+from smartmonitor.widgets.list_item import ListItemWidget
 
 
 @dataclass
@@ -28,7 +29,7 @@ class IVBWidget(BaseWidget):
         self.status_label = QtWidgets.QLabel("Loading departures...", self)
         self.status_label.setWordWrap(True)
         self.widget_layout.addWidget(self.status_label)
-        self.row_widgets: List[QtWidgets.QWidget] = []
+        self.row_widgets: List[ListItemWidget] = []
 
     def on_show(self):
         self.update_departures()
@@ -88,7 +89,14 @@ class IVBWidget(BaseWidget):
 
         self.status_label.setVisible(False)
         for dep in departures[:8]:
-            row = DepartureWidget(self, dep, self.config)
+            row = ListItemWidget(
+                self,
+                dep.direction,
+                dep.time,
+                title_item_index=0,
+                badge_text=dep.route,
+                color=self.config.colors.get(dep.route, None),
+            )
             self.widget_layout.addWidget(row)
             self.row_widgets.append(row)
 
@@ -96,23 +104,3 @@ class IVBWidget(BaseWidget):
     def handle_error(self, error_message: str):
         self.status_label.setVisible(True)
         self.status_label.setText(f"Error: {error_message}")
-
-
-class DepartureWidget(BaseWidget):
-    def __init__(self, parent, departure: Departure, config: IVBConfig):
-        super().__init__(parent)
-        self.config = config
-        self.departure = departure
-        raw_color = self.config.colors.get(departure.route, "FFFFFF").lstrip("#")
-        self.setStyleSheet(f"DepartureWidget {{ border: 5px solid #{raw_color}; }}")
-        self.widget_layout = QtWidgets.QHBoxLayout(self)
-        self.route_label = QtWidgets.QLabel(departure.route, self)
-        self.direction_label = QtWidgets.QLabel(departure.direction, self)
-        self.time_label = QtWidgets.QLabel(departure.time, self)
-        self.route_label.setObjectName("routeLabel")
-        self.direction_label.setObjectName("directionLabel")
-        self.time_label.setObjectName("timeLabel")
-        self.widget_layout.addWidget(self.route_label)
-        self.widget_layout.addWidget(QtWidgets.QLabel("→", self))
-        self.widget_layout.addWidget(self.direction_label, stretch=1)
-        self.widget_layout.addWidget(self.time_label)
