@@ -25,7 +25,7 @@ SCOPES = [
 class AgendaItem:
     title: str
     dt: datetime
-    start_time: str
+    display_time: str
     badge_text: str
     is_all_day: bool = False
     notes: str = ""
@@ -147,7 +147,7 @@ class GoogleCalendarWidget(BaseWidget):
                     AgendaItem(
                         title=event.get("summary", "(No title)"),
                         dt=dt,
-                        start_time=display_time,
+                        display_time=display_time,
                         badge_text=cal.get("summary", "E")[:3].upper(),
                         is_all_day=is_all_day,
                         notes=event.get("location") or cal_summary,
@@ -190,7 +190,7 @@ class GoogleCalendarWidget(BaseWidget):
                         AgendaItem(
                             title=task.get("title", "(Untitled Task)"),
                             dt=dt,
-                            start_time=display_time,
+                            display_time=display_time,
                             badge_text="T",
                             notes=task.get("notes", ""),
                             color=tasklist.get("backgroundColor", ""),
@@ -220,10 +220,10 @@ class GoogleCalendarWidget(BaseWidget):
             widget = ListItemWidget(
                 self,
                 item.title,
-                item.start_time,
+                item.display_time,
                 title_item_index=0,
                 badge_text=item.badge_text,
-                color=item.color,
+                color=item.color or None,
             )
             if last_event_date is None or item.dt.date() != last_event_date:
                 last_event_date = item.dt.date()
