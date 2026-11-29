@@ -121,11 +121,17 @@ class GoogleCalendarWidget(BaseWidget):
                 continue
             for event in events_result.get("items", []):
                 start_data = event.get("start", {})
+                end_data = event.get("end", {})
                 if "dateTime" in start_data:
                     dt = datetime.fromisoformat(start_data["dateTime"]).astimezone(
                         local_tz
                     )
                     display_time = dt.strftime("%H:%M")
+                    if "dateTime" in end_data:
+                        edt = datetime.fromisoformat(end_data["dateTime"]).astimezone(
+                            local_tz
+                        )
+                        display_time += " - " + edt.strftime("%H:%M")
                     is_all_day = False
                 elif "date" in start_data:
                     dt = datetime.fromisoformat(start_data["date"]).replace(
