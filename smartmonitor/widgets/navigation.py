@@ -1,4 +1,5 @@
 from datetime import datetime, time
+from typing import TYPE_CHECKING
 
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import QEvent, QObject, QPoint, QTimer, Slot
@@ -10,6 +11,9 @@ from smartmonitor.widgets.base import BaseWidget, ScrollAreaWidget, WidgetEventM
 from smartmonitor.widgets.ivb import IVBWidget
 from smartmonitor.widgets.untis import UntisWidget
 from smartmonitor.widgets.web import WebWidget
+
+if TYPE_CHECKING:
+    from smartmonitor.main import SmartMonitorWindow
 
 
 class SwipeGestureFilter(QObject):
@@ -72,9 +76,10 @@ class InteractionEventFilter(QObject):
 
 
 class NavigationWidget(BaseWidget):
-    def __init__(self, parent, config: Config):
+    def __init__(self, parent, main_window: "SmartMonitorWindow"):
         super().__init__(parent)
-        self.config = config
+        self.main_window = main_window
+        self.config = main_window.config
         self.last_refresh_time = datetime.now()
         self.last_auto_change_time = datetime.now()
         self.last_user_interaction_time = datetime.now()
@@ -91,7 +96,9 @@ class NavigationWidget(BaseWidget):
         self.navbar.widget_layout.addWidget(self.datetime_label)
         self.current_widget_label = QtWidgets.QLabel(self.navbar)
         self.current_widget_label.setObjectName("currentWidgetLabel")
-        self.navbar.widget_layout.addWidget(self.current_widget_label, alignment=QtCore.Qt.AlignmentFlag.AlignRight)
+        self.navbar.widget_layout.addWidget(
+            self.current_widget_label, alignment=QtCore.Qt.AlignmentFlag.AlignRight
+        )
         self.widget_layout.addWidget(self.navbar)
 
         self.stack = AnimatedStackedWidget(self, duration=300)
@@ -152,7 +159,7 @@ class NavigationWidget(BaseWidget):
             elif widget_config.type == "agenda":
                 google_config = self.config.google.get(widget_config.name)
                 if google_config:
-                    widget = GoogleCalendarWidget(self, google_config)
+                    widget = GoogleCalendarWidget(self, self.main_window, google_config)
                     scroll_area.setWidget(widget)
                     self.add_tab(widget_config.title, scroll_area)
                 else:

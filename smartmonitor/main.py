@@ -11,6 +11,7 @@ from smartmonitor import (
     WidgetLayoutMixin,
     load_config,
 )
+from smartmonitor.widgets.agenda import AgendaItem
 
 
 class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
@@ -18,9 +19,10 @@ class SmartMonitorWindow(QtWidgets.QMainWindow, WidgetLayoutMixin):
         super().__init__()
         self.config = config
         self.texts = Texts()
+        self.agenda_events: list[AgendaItem] = []
         self.setWindowTitle(self.texts("title"))
         self.widget_layout = QtWidgets.QVBoxLayout()
-        self.navigation = NavigationWidget(self, self.config)
+        self.navigation = NavigationWidget(self, self)
         self.setCentralWidget(self.navigation)
         self.navigation.generate_widgets()
 

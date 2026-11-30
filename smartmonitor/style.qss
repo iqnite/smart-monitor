@@ -40,6 +40,12 @@ QLabel#fullscreenDateLabel {
     font-weight: bold;
 }
 
+QLabel#fullscreenNextEventLabel {
+    color: #D1D5DB;
+    font-size: 60px;
+    font-weight: bold;
+}
+
 QLabel#listItemText {
     color: #494949;
     font-size: 30px;

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import List
+from typing import List, TYPE_CHECKING
 
 from google.auth.external_account_authorized_user import Credentials
 from google.auth.transport.requests import Request
@@ -14,6 +14,9 @@ from PySide6.QtCore import QTimer, Slot
 from smartmonitor.config import GoogleConfig
 from smartmonitor.widgets.base import BaseWidget
 from smartmonitor.widgets.list_item import ListItemWidget
+
+if TYPE_CHECKING:
+    from smartmonitor.main import SmartMonitorWindow
 
 SCOPES = [
     "https://www.googleapis.com/auth/calendar.readonly",
@@ -33,8 +36,9 @@ class AgendaItem:
 
 
 class GoogleCalendarWidget(BaseWidget):
-    def __init__(self, parent, config: GoogleConfig):
+    def __init__(self, parent, main_window: "SmartMonitorWindow", config: GoogleConfig):
         super().__init__(parent)
+        self.main_window = main_window
         self.config = config
         self.timer = QTimer(self, interval=config.refresh_interval * 1000)
         self.timer.timeout.connect(self.update_agenda)
@@ -96,6 +100,7 @@ class GoogleCalendarWidget(BaseWidget):
         now_utc = datetime.now(timezone.utc).isoformat()
         local_tz = datetime.now().astimezone().tzinfo
         items: List[AgendaItem] = []
+        self.main_window.agenda_events.clear()
 
         cal_service = build("calendar", "v3", credentials=creds, cache_discovery=False)
         calendar_list_res = cal_service.calendarList().list().execute()
@@ -143,17 +148,17 @@ class GoogleCalendarWidget(BaseWidget):
                     continue
                 if dt < datetime.now(local_tz):
                     continue
-                items.append(
-                    AgendaItem(
-                        title=event.get("summary", "(No title)"),
-                        dt=dt,
-                        display_time=display_time,
-                        badge_text=cal.get("summary", "E")[:3].upper(),
-                        is_all_day=is_all_day,
-                        notes=event.get("location") or cal_summary,
-                        color=cal.get("backgroundColor"),
-                    )
+                agenda_item = AgendaItem(
+                    title=event.get("summary", "(No title)"),
+                    dt=dt,
+                    display_time=display_time,
+                    badge_text=cal.get("summary", "E")[:3].upper(),
+                    is_all_day=is_all_day,
+                    notes=event.get("location") or cal_summary,
+                    color=cal.get("backgroundColor"),
                 )
+                items.append(agenda_item)
+                self.main_window.agenda_events.append(agenda_item)
 
         try:
             tasks_service = build(
@@ -200,6 +205,8 @@ class GoogleCalendarWidget(BaseWidget):
             pass
 
         items.sort(key=lambda x: x.dt)
+        self.main_window.agenda_events.sort(key=lambda x: x.dt)
+        self.main_window.agenda_events.sort(key=lambda x: (x.dt.date(), x.is_all_day))
         return items[: self.config.max_items]
 
     @Slot(list)
