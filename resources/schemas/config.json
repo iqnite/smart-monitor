@@ -9,7 +9,8 @@
         "type": "object",
         "properties": {
           "type": {
-            "type": "string"
+            "type": "string",
+            "enum": ["agenda", "web", "ivb", "untis"]
           },
           "name": {
             "type": "string"
