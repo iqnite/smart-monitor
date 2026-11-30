@@ -41,7 +41,7 @@ The application displays information through various widgets, which can be switc
 
 The following widget types can be defined in the respective configuration sections. In each section, use the `name` of the widget as the key, which is used to reference it in the `widgets` section.
 
-You are encouraged to contribute additional widget types by submitting a pull request with the new widget implementation and its configuration schema.
+You are encouraged to contribute additional widget types by submitting a pull request with the new widget implementation and its configuration schema!
 
 #### Web Widget
 
