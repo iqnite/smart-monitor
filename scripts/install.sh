@@ -3,8 +3,8 @@ echo "Installing dependencies..."
 sudo apt update
 sudo apt install -y git python3 python3-pip python3-venv ddcutil
 echo "Cloning repository..."
-git clone https://github.com/iqnite/smartmonitor.git
-cd smartmonitor
+git clone https://github.com/iqnite/smart-monitor.git
+cd smart-monitor
 echo "Creating virtual environment..."
 python3 -m venv .venv
 source .venv/bin/activate
