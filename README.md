@@ -92,7 +92,7 @@ Each Untis widget accepts the following configuration options:
 - `end_of_day`: The time of day (in 24-hour format) after which the timetable will start displaying the next day's schedule. For example, if set to `15:00`, the timetable will show the next day's schedule after 3 PM.
 - `refresh_interval`: The interval in seconds at which the timetable will be refreshed.
 
-### Localization
+## Localization
 
 To use the application in a different language, you can copy the [resources/en.json](resources/en.json) file to a new file with the desired language code (e.g., `de.json` for German) and translate the strings in that file. Then, set the `TEXTS_PATH` environment variable in the `.env` file to point to the new translation file. The application will then use the translated strings for all text displayed in the UI.
 
