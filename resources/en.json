@@ -1,0 +1,17 @@
+{
+  "agenda_all_day_format": "All day",
+  "agenda_day_header": "%A, %d %B %Y",
+  "agenda_due": "Due {time}",
+  "agenda_no_title": "(No title)",
+  "agenda_no_upcoming": "No upcoming events or tasks.",
+  "agenda_time_format": "%H:%M",
+  "agenda_today": "Today",
+  "agenda_tomorrow": "Tomorrow",
+  "agenda_todo": "To do",
+  "header_datetime": "%H:%M | %d.%m.",
+  "loading_timetable": "Loading timetable...",
+  "screensaver_datetime_format": "%H:%M;%a, %d %b %Y",
+  "screensaver_event_date": "%a",
+  "title": "Smart Monitor",
+  "untis_no_timetable": "No timetable available."
+}

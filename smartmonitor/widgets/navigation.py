@@ -143,7 +143,9 @@ class NavigationWidget(BaseWidget):
             if widget_config.display_at:
                 for display_time in widget_config.display_at:
                     try:
-                        time_obj = datetime.strptime(display_time, "%H:%M").time()
+                        time_obj = datetime.strptime(
+                            display_time, self.main_window.texts("agenda_time_format")
+                        ).time()
                         self.time_widget_indices[time_obj] = self.stack.count()
                     except ValueError:
                         print(
@@ -214,7 +216,11 @@ class NavigationWidget(BaseWidget):
 
     @Slot()
     def refresh(self):
-        self.datetime_label.setText(datetime.now().strftime("%H:%M | %d.%m."))
+        self.datetime_label.setText(
+            datetime.now().strftime(
+                self.main_window.texts("header_datetime")
+            )
+        )
         self.update_current_widget_title()
         if not self.is_pinned:
             for switch_time, index in self.time_widget_indices.items():

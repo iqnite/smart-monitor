@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import List, TYPE_CHECKING
+from typing import TYPE_CHECKING, List
 
 from google.auth.external_account_authorized_user import Credentials
 from google.auth.transport.requests import Request
@@ -131,25 +131,33 @@ class GoogleCalendarWidget(BaseWidget):
                     dt = datetime.fromisoformat(start_data["dateTime"]).astimezone(
                         local_tz
                     )
-                    display_time = dt.strftime("%H:%M")
+                    display_time = dt.strftime(
+                        self.main_window.texts("agenda_time_format")
+                    )
                     if "dateTime" in end_data:
                         edt = datetime.fromisoformat(end_data["dateTime"]).astimezone(
                             local_tz
                         )
-                        display_time += " - " + edt.strftime("%H:%M")
+                        display_time += " - " + edt.strftime(
+                            self.main_window.texts("agenda_time_format")
+                        )
                     is_all_day = False
                 elif "date" in start_data:
                     dt = datetime.fromisoformat(start_data["date"]).replace(
                         tzinfo=local_tz
                     )
-                    display_time = dt.strftime("All day")
+                    display_time = dt.strftime(
+                        self.main_window.texts("agenda_all_day_format")
+                    )
                     is_all_day = True
                 else:
                     continue
                 if dt < datetime.now(local_tz):
                     continue
                 agenda_item = AgendaItem(
-                    title=event.get("summary", "(No title)"),
+                    title=event.get(
+                        "summary", self.main_window.texts("agenda_no_title")
+                    ),
                     dt=dt,
                     display_time=display_time,
                     badge_text=cal.get("summary", "E")[:3].upper(),
@@ -185,15 +193,21 @@ class GoogleCalendarWidget(BaseWidget):
                         dt = datetime.fromisoformat(
                             due_str.replace("Z", "+00:00")
                         ).astimezone(local_tz)
-                        display_time = f"Due {dt.strftime('%H:%M')}"
+                        display_time = self.main_window.texts("agenda_due").format(
+                            time=dt.strftime(
+                                self.main_window.texts("agenda_time_format")
+                            )
+                        )
                     else:
                         # Place tasks without a due date at the end of today
                         dt = datetime.now(local_tz).replace(hour=23, minute=59)
-                        display_time = "To do"
+                        display_time = self.main_window.texts("agenda_todo")
 
                     items.append(
                         AgendaItem(
-                            title=task.get("title", "(Untitled Task)"),
+                            title=task.get(
+                                "title", self.main_window.texts("agenda_no_title")
+                            ),
                             dt=dt,
                             display_time=display_time,
                             badge_text="T",
@@ -218,7 +232,7 @@ class GoogleCalendarWidget(BaseWidget):
 
         if not items:
             self.status_label.setVisible(True)
-            self.status_label.setText("No upcoming events or tasks.")
+            self.status_label.setText(self.main_window.texts("agenda_no_upcoming"))
             return
 
         self.status_label.setVisible(False)
@@ -235,11 +249,13 @@ class GoogleCalendarWidget(BaseWidget):
             if last_event_date is None or item.dt.date() != last_event_date:
                 last_event_date = item.dt.date()
                 if datetime.now().date() == last_event_date:
-                    header_text = "Today"
+                    header_text = self.main_window.texts("agenda_today")
                 elif datetime.now().date() + timedelta(days=1) == last_event_date:
-                    header_text = "Tomorrow"
+                    header_text = self.main_window.texts("agenda_tomorrow")
                 else:
-                    header_text = item.dt.strftime("%A, %d %B %Y")
+                    header_text = item.dt.strftime(
+                        self.main_window.texts("agenda_day_header")
+                    )
                 date_header = QtWidgets.QLabel(header_text, self)
                 date_header.setObjectName("agendaDayHeader")
                 self.item_widgets.append(date_header)

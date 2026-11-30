@@ -47,20 +47,26 @@ class ClockWidget(BaseWidget):
         return super().hideEvent(event)
 
     def update_time(self):
-        time_str, date_str = datetime.now().strftime("%H:%M;%a, %d %b %Y").split(";")
+        time_str, date_str = (
+            datetime.now()
+            .strftime(self.main_window.texts("screensaver_datetime_format"))
+            .split(";")
+        )
         self.time_label.setText(time_str)
         self.date_label.setText(date_str)
         self.next_event_label.setText("")
         for event in self.main_window.agenda_events:
             if event.dt > datetime.now().astimezone():
                 display_time = (
-                    event.dt.strftime("%H:%M")
+                    event.dt.strftime(self.main_window.texts("agenda_time_format"))
                     if event.dt.date() == datetime.now().date()
                     else (
-                        "Tomorrow"
+                        self.main_window.texts("agenda_tomorrow")
                         if event.dt.date()
                         == (datetime.now().date() + timedelta(days=1))
-                        else event.dt.strftime("%a")
+                        else event.dt.strftime(
+                            self.main_window.texts("screensaver_event_date")
+                        )
                     )
                 )
                 self.next_event_label.setText(

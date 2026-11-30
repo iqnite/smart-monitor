@@ -115,7 +115,7 @@ class UntisWidget(BaseWidget):
         self.lesson_widgets.clear()
         if not timetable or not timetable.lessons:
             self.status_label.setVisible(True)
-            self.status_label.setText("No timetable available.")
+            self.status_label.setText(self.main_window.texts("untis_no_timetable"))
             return
         visible_lessons = [
             lesson
@@ -124,7 +124,7 @@ class UntisWidget(BaseWidget):
         ]
         if not visible_lessons:
             self.status_label.setVisible(True)
-            self.status_label.setText("No timetable available.")
+            self.status_label.setText(self.main_window.texts("untis_no_timetable"))
             return
         self.status_label.setVisible(False)
         prev_lesson = None
@@ -139,7 +139,9 @@ class UntisWidget(BaseWidget):
             lesson_widget = ListItemWidget(
                 self,
                 lesson.subject,
-                lesson.start.strftime("%H:%M") + " - " + lesson.end.strftime("%H:%M"),
+                lesson.start.strftime(self.main_window.texts("agenda_time_format"))
+                + " - "
+                + lesson.end.strftime(self.main_window.texts("agenda_time_format")),
                 title_item_index=0,
                 badge_text=(
                     "X"
