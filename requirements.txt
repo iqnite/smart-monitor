@@ -3,4 +3,5 @@ google-auth-httplib2
 google-auth-oauthlib
 PySide6
 python-dotenv
+requests
 webuntis
