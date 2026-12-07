@@ -20,7 +20,7 @@ This will install the necessary dependencies, clone the repository, and enable a
 
 By default, the application will look for a configuration file at `~/.config/smartmonitor/config.json`. If it doesn't exist, you can create it manually or copy the default configuration from [resources/example.config.json](resources/example.config.json) in the repository. You can also specify a different configuration file by setting the `CONFIG_PATH` environment variable in a `.env` file.
 
-For information on data types and valid values for the configuration file, please refer to the [Configuration Schema](resources/schemas/config.json) in the repository.
+For details about data types and valid values for the configuration file, please refer to the [Configuration Schema](resources/schemas/config.json) in the repository.
 
 ### General Settings
 
@@ -91,6 +91,10 @@ Each Untis widget accepts the following configuration options:
 - `hidden_subjects`: A list of subjects that should be hidden in the timetable. If a subject is in this list, it will not be displayed in the timetable.
 - `end_of_day`: The time of day (in 24-hour format) after which the timetable will start displaying the next day's schedule. For example, if set to `15:00`, the timetable will show the next day's schedule after 3 PM.
 - `refresh_interval`: The interval in seconds at which the timetable will be refreshed.
+
+### Temperature in the Header
+
+To display the current temperature in the header, set `weather._header.location` in the configuration file to a dictionary with the latitude and longitude of the desired location. The application will then fetch the current temperature from the Open-Meteo API and display it in the header instead of the current widget's title.
 
 ## Localization
 
