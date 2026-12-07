@@ -71,6 +71,29 @@
         "required": ["url"]
       }
     },
+    "weather": {
+      "type": "object",
+      "properties": {
+        "_header": {
+          "type": "object",
+          "properties": {
+            "location": {
+              "type": ["object"],
+              "properties": {
+                "longitude": { "type": "number" },
+                "latitude": { "type": "number" }
+              },
+              "required": ["longitude", "latitude"]
+            },
+            "refresh_interval": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": ["location"]
+        }
+      }
+    },
     "google": {
       "type": "object",
       "additionalProperties": {

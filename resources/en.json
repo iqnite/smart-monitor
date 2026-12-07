@@ -9,6 +9,7 @@
   "agenda_tomorrow": "Tomorrow",
   "agenda_todo": "To do",
   "header_datetime": "%H:%M | %d.%m.",
+  "header_temperature": "{temp}°C",
   "loading_timetable": "Loading timetable...",
   "screensaver_datetime_format": "%H:%M;%a, %d %b %Y",
   "screensaver_event_date": "%a",

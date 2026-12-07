@@ -52,6 +52,12 @@ class GeneralConfig:
 
 
 @dataclass
+class WeatherConfig:
+    location: dict[float, float]
+    refresh_interval: int
+
+
+@dataclass
 class WidgetConfig:
     type: str
     name: str
@@ -72,6 +78,7 @@ class Config:
     untis: dict[str, UntisConfig]
     ivb: dict[str, IVBConfig]
     google: dict[str, GoogleConfig]
+    weather: dict[str, WeatherConfig]
 
 
 def load_config(path: str | Path | None = None) -> Config:
@@ -141,5 +148,12 @@ def load_config(path: str | Path | None = None) -> Config:
                     refresh_interval=google.get("refresh_interval", 300),
                 )
                 for google_id, google in data.get("google", {}).items()
+            },
+            weather={
+                weather_id: WeatherConfig(
+                    location=weather.get("location", ""),
+                    refresh_interval=weather.get("refresh_interval", 300),
+                )
+                for weather_id, weather in data.get("weather", {}).items()
             },
         )

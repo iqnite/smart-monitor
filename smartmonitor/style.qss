@@ -5,6 +5,7 @@ QLabel#datetimeLabel {
 
 QLabel#currentWidgetLabel {
     font-size: 50px;
+    font-weight: bold;
 }
 
 QWidget#navbar {

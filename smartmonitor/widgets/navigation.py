@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import QEvent, QObject, QPoint, QTimer, Slot
+import requests
 
 from smartmonitor.config import Config
 from smartmonitor.widgets.agenda import GoogleCalendarWidget
@@ -11,6 +12,7 @@ from smartmonitor.widgets.base import BaseWidget, ScrollAreaWidget, WidgetEventM
 from smartmonitor.widgets.ivb import IVBWidget
 from smartmonitor.widgets.untis import UntisWidget
 from smartmonitor.widgets.web import WebWidget
+from smartmonitor.worker import ApiWorker
 
 if TYPE_CHECKING:
     from smartmonitor.main import SmartMonitorWindow
@@ -115,6 +117,14 @@ class NavigationWidget(BaseWidget):
         self.timer = QTimer(self, interval=5000)
         self.timer.timeout.connect(self.refresh)
         self.timer.start()
+        self.weather_timer = QTimer()
+        if self.config.weather.get("_header"):
+            self.weather_timer.setInterval(
+                self.config.weather["_header"].refresh_interval * 1000
+            )
+            self.weather_timer.timeout.connect(self.update_temperature)
+            self.weather_timer.start()
+            self.update_temperature()
         self.refresh()
 
     def add_tab(
@@ -201,6 +211,8 @@ class NavigationWidget(BaseWidget):
             self.stack.slide_to_index(next_idx, direction="left")
 
     def update_current_widget_title(self):
+        if self.config.weather.get("_header"):
+            return
         try:
             title = self.widget_titles[self.stack.currentIndex()]
         except IndexError:
@@ -217,9 +229,7 @@ class NavigationWidget(BaseWidget):
     @Slot()
     def refresh(self):
         self.datetime_label.setText(
-            datetime.now().strftime(
-                self.main_window.texts("header_datetime")
-            )
+            datetime.now().strftime(self.main_window.texts("header_datetime"))
         )
         self.update_current_widget_title()
         if not self.is_pinned:
@@ -247,8 +257,43 @@ class NavigationWidget(BaseWidget):
     @Slot()
     def go_to_sleep(self):
         self.timer.stop()
+        if self.config.weather.get("_header"):
+            self.weather_timer.stop()
 
     @Slot()
     def wake_up(self):
         self.timer.start()
+        if self.config.weather.get("_header"):
+            self.weather_timer.start()
         self.refresh()
+
+    @Slot()
+    def update_temperature(self):
+        weather_config = self.config.weather.get("_header")
+        if weather_config:
+            location = weather_config.location
+            worker = ApiWorker(self.fetch_temperature, location)
+            worker.signals.finished.connect(self.update_temperature_label)
+            worker.run()
+
+    @Slot(str)
+    def update_temperature_label(self, temperature: float | None):
+        if temperature is not None:
+            self.current_widget_label.setText(
+                self.main_window.texts("header_temperature", temp=temperature)
+            )
+
+    def fetch_temperature(self, location: dict[int, int]) -> float | None:
+        weather = requests.get(
+            url="https://api.open-meteo.com/v1/forecast",
+            params={
+                "current": "temperature_2m",
+            }
+            | location,
+            timeout=10,
+        )
+        weather.raise_for_status()
+        data = weather.json()
+        current_weather = data.get("current", {})
+        temperature = current_weather.get("temperature_2m")
+        return temperature
