@@ -16,6 +16,14 @@ curl -sSL https://raw.githubusercontent.com/iqnite/smart-monitor/main/scripts/in
 
 This will install the necessary dependencies, clone the repository, and enable autostart for the application. After the installation is complete, you need to configure the application by editing the `config.json` file at ~/.config/smartmonitor/config.json. Read the configuration section below for more information.
 
+## Updating
+
+To update the application, simply run the following command in your terminal:
+
+```bash
+smartmonitor-update
+```
+
 ## Configuration
 
 By default, the application will look for a configuration file at `~/.config/smartmonitor/config.json`. If it doesn't exist, you can create it manually or copy the default configuration from [resources/example.config.json](resources/example.config.json) in the repository. You can also specify a different configuration file by setting the `CONFIG_PATH` environment variable in a `.env` file.
