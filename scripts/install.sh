@@ -1,23 +1,47 @@
-echo "Smart Montitor Setup v1.0"
+#!/bin/bash
+set -euo pipefail
+echo "Smart Montitor Setup v1.1"
 echo "Installing dependencies..."
 sudo apt update
 sudo apt install -y git python3 python3-pip python3-venv ddcutil
-echo "Cloning repository..."
-git clone https://github.com/iqnite/smart-monitor.git
-cd smart-monitor
-echo "Creating virtual environment..."
-python3 -m venv .venv
+if [ "$EUID" -eq 0 ]; then
+    echo "Running as root is not recommended. Continue? (y/n)"
+    read -r answer
+    if [ "$answer" != "y" ]; then
+        exit 1
+    fi
+fi
+if [ -d "smart-monitor" ]; then
+    echo "Repository already exists. Updating..."
+    cd smart-monitor || exit 1
+    git fetch --all --prune --quiet
+    git pull --ff-only --quiet
+else
+    echo "Cloning repository..."
+    git clone https://github.com/iqnite/smart-monitor.git
+    cd smart-monitor
+    echo "Creating virtual environment..."
+    python3 -m venv .venv
+fi
 source .venv/bin/activate
 echo "Installing Python packages..."
 pip install -r requirements.txt
-echo "Configuring autostart..."
-chmod +x scripts/smartmonitor.sh
-sed -i "s|{PATH}|$(pwd)|g" scripts/smartmonitor.desktop
-mkdir -p ~/.config/autostart
-cp scripts/smartmonitor.desktop ~/.config/autostart/
-chmod +x ~/.config/autostart/smartmonitor.desktop
-echo "Preparing configuration files..."
-mkdir -p ~/.config/smartmonitor
-touch .env
-echo "CONFIG_PATH=~/.config/smartmonitor/config.json" > .env
+if [ ! -f "~/.config/autostart/smartmonitor.desktop" ]; then
+    echo "Configuring autostart..."
+    chmod +x scripts/smartmonitor.sh
+    sed -i "s|{PATH}|$(pwd)|g" scripts/smartmonitor.desktop
+    mkdir -p ~/.config/autostart
+    cp scripts/smartmonitor.desktop ~/.config/autostart/
+    chmod +x ~/.config/autostart/smartmonitor.desktop
+fi
+if [ ! -f ".env" ]; then
+    echo "Preparing configuration files..."
+    mkdir -p ~/.config/smartmonitor
+    touch .env
+    echo "CONFIG_PATH=~/.config/smartmonitor/config.json" > .env
+fi
+if ! command -v smartmonitor-update &> /dev/null; then
+    echo "Adding update script to PATH..."
+    sudo ln -s "$(pwd)/scripts/update.sh" /usr/local/bin/smartmonitor-update
+fi
 echo "Setup complete! Finish by configuring the application at ~/.config/smartmonitor/config.json"
