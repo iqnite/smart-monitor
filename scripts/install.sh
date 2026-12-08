@@ -26,19 +26,18 @@ fi
 source .venv/bin/activate
 echo "Installing Python packages..."
 pip install -r requirements.txt
-if [ ! -f "~/.config/autostart/smartmonitor.desktop" ]; then
+if [ ! -f "$HOME/.config/autostart/smartmonitor.desktop" ]; then
     echo "Configuring autostart..."
     chmod +x scripts/smartmonitor.sh
-    sed -i "s|{PATH}|$(pwd)|g" scripts/smartmonitor.desktop
-    mkdir -p ~/.config/autostart
-    cp scripts/smartmonitor.desktop ~/.config/autostart/
-    chmod +x ~/.config/autostart/smartmonitor.desktop
+    mkdir -p "$HOME/.config/autostart"
+    cp scripts/smartmonitor.desktop "$HOME/.config/autostart/smartmonitor.desktop"
+    sed -i "s|{PATH}|$(pwd)|g" "$HOME/.config/autostart/smartmonitor.desktop"
+    chmod +x "$HOME/.config/autostart/smartmonitor.desktop"
 fi
 if [ ! -f ".env" ]; then
     echo "Preparing configuration files..."
-    mkdir -p ~/.config/smartmonitor
-    touch .env
-    echo "CONFIG_PATH=~/.config/smartmonitor/config.json" > .env
+    mkdir -p "$HOME/.config/smartmonitor"
+    echo "CONFIG_PATH=$HOME/.config/smartmonitor/config.json" > .env
 fi
 if ! command -v smartmonitor-update &> /dev/null; then
     echo "Adding update script to PATH..."

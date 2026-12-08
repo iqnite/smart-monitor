@@ -86,6 +86,7 @@ def load_config(path: str | Path | None = None) -> Config:
         path = os.getenv("CONFIG_PATH", "~/.config/smartmonitor/config.json")
     if isinstance(path, str):
         path = Path(path)
+    path = path.expanduser()
     with open(path, "r", encoding="utf-8") as f:
         data = json.load(f)
         return Config(
