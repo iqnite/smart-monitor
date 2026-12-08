@@ -28,7 +28,6 @@ echo "Installing Python packages..."
 pip install -r requirements.txt
 if [ ! -f "$HOME/.config/autostart/smartmonitor.desktop" ]; then
     echo "Configuring autostart..."
-    chmod +x scripts/smartmonitor.sh
     mkdir -p "$HOME/.config/autostart"
     cp scripts/smartmonitor.desktop "$HOME/.config/autostart/smartmonitor.desktop"
     sed -i "s|{PATH}|$(pwd)|g" "$HOME/.config/autostart/smartmonitor.desktop"
@@ -43,7 +42,6 @@ if ! command -v smartmonitor-update &> /dev/null; then
     echo "Adding update script to PATH..."
     sudo ln -s "$(pwd)/scripts/update.sh" /usr/local/bin/smartmonitor-update
     sudo sed -i "s|# {CDTOAPP}|cd $(pwd)|" /usr/local/bin/smartmonitor-update
-    chmod +x scripts/update.sh
-    chmod +x /usr/local/bin/smartmonitor-update
+    sudo chmod +x /usr/local/bin/smartmonitor-update
 fi
 echo "Setup complete! Finish by configuring the application at ~/.config/smartmonitor/config.json"
