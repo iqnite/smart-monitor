@@ -263,9 +263,10 @@ class NavigationWidget(BaseWidget):
     @Slot()
     def wake_up(self):
         self.timer.start()
+        self.refresh()
         if self.config.weather.get("_header"):
             self.weather_timer.start()
-        self.refresh()
+            self.update_temperature()
 
     @Slot()
     def update_temperature(self):
