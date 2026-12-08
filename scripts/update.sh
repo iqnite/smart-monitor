@@ -1,11 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
+APP_PATH="$(dirname "$0")/.."
 SCRIPT_PATH="$(realpath "$0")"
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 PID_FILE="$RUNTIME_DIR/smartmonitor.pid"
 
-cd "$(dirname "$0")/.." || exit 1
+cd "$APP_PATH" || exit 1
+# {CDTOAPP}
 
 git fetch --all --prune --quiet
 git pull --ff-only --quiet

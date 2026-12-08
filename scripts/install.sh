@@ -42,5 +42,8 @@ fi
 if ! command -v smartmonitor-update &> /dev/null; then
     echo "Adding update script to PATH..."
     sudo ln -s "$(pwd)/scripts/update.sh" /usr/local/bin/smartmonitor-update
+    sudo sed -i "s|# {CDTOAPP}|cd $(pwd)|" /usr/local/bin/smartmonitor-update
+    chmod +x scripts/update.sh
+    chmod +x /usr/local/bin/smartmonitor-update
 fi
 echo "Setup complete! Finish by configuring the application at ~/.config/smartmonitor/config.json"
