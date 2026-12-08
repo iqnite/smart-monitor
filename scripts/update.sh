@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-APP_PATH="$(dirname "$0")/.."
 SCRIPT_PATH="$(realpath "$0")"
+APP_PATH="$(dirname "$SCRIPT_PATH")/.."
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 PID_FILE="$RUNTIME_DIR/smartmonitor.pid"
 
@@ -16,7 +16,7 @@ git pull --ff-only --quiet
 if [ -f "$PID_FILE" ]; then
     TARGET_PID="$(cat "$PID_FILE")"
     if [ -n "$TARGET_PID" ] && kill -0 "$TARGET_PID" 2>/dev/null && \
-       tr '\0' ' ' < "/proc/$TARGET_PID/cmdline" 2>/dev/null | grep -qF "$SCRIPT_PATH"; then
+       tr '\0' ' ' < "/proc/$TARGET_PID/cmdline" 2>/dev/null | grep -qF "main.pyw"; then
         kill -TERM "$TARGET_PID"
 
         for _ in {1..10}; do
