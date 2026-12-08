@@ -6,7 +6,7 @@ SCRIPT_PATH="$(realpath "$0")"
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 PID_FILE="$RUNTIME_DIR/smartmonitor.pid"
 
-cd "$APP_PATH" || exit 1
+cd "$APP_PATH"
 # {CDTOAPP}
 
 git fetch --all --prune --quiet
