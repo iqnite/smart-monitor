@@ -46,6 +46,7 @@ class AsyncWorkerMixin:
     def thread_pool(self) -> QThreadPool:
         if getattr(self, "_thread_pool", None) is None:
             self._thread_pool = QThreadPool.globalInstance()
+        assert self._thread_pool is not None
         return self._thread_pool
 
     @thread_pool.setter
@@ -68,6 +69,9 @@ class AsyncWorkerMixin:
         *args,
         **kwargs,
     ) -> ApiWorker:
+        if self.current_worker is not None:
+            return self.current_worker
+
         self.cancel_worker()
 
         worker = ApiWorker(func, *args, **kwargs)
@@ -92,5 +96,6 @@ class AsyncWorkerMixin:
 
     def cancel_worker(self) -> None:
         if getattr(self, "_current_worker", None) is not None:
+            assert self._current_worker is not None
             self._current_worker.cancel()
             self._current_worker = None
