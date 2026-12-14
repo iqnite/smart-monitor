@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, List
 
+from google.auth.exceptions import RefreshError
 from google.auth.external_account_authorized_user import Credentials
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -68,7 +69,13 @@ class GoogleCalendarWidget(BaseWidget):
             if creds and creds.expired and creds.refresh_token:
                 try:
                     creds.refresh(Request())
-                except Exception:
+                except RefreshError as error:
+                    error_data = error.args[1] if len(error.args) > 1 else None
+                    if (
+                        not isinstance(error_data, dict)
+                        or error_data.get("error") != "invalid_grant"
+                    ):
+                        raise
                     token_file.unlink(missing_ok=True)
                     flow = InstalledAppFlow.from_client_secrets_file(
                         self.config.credentials_path, SCOPES
